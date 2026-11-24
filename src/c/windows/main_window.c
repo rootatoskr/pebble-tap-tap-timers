@@ -1,0 +1,291 @@
+#include "main_window.h"
+
+#include "../modules/format.h"
+#include "../modules/timers.h"
+
+#define ROW_ACTIVE_H 44
+#define ROW_PRESET_H 36
+#define HEADER_MISSED_H 24
+#define TOAST_H 32
+#define TOAST_MS 1500
+#define GUARD_MS 700
+#define PRESET_COUNT 8
+#define ARROW "\xe2\x86\x92"
+
+enum {
+  SECTION_ACTIVE,
+  SECTION_PRESETS,
+  SECTION_COUNT,
+};
+
+// Defaults until the settings module delivers the presets from the phone.
+static const uint16_t s_presets_min[PRESET_COUNT] = {1, 3, 5, 10, 15, 25, 30, 60};
+
+static Window *s_window;
+static StatusBarLayer *s_status_bar;
+static MenuLayer *s_menu;
+static TextLayer *s_toast;
+static AppTimer *s_toast_timer;
+static uint8_t s_order[TIMERS_MAX];
+static int s_active_count;
+static bool s_missed_alarm;
+static AppTimer *s_guard_timer;
+
+static void prv_guard_release(void *data) {
+  s_guard_timer = NULL;
+}
+
+// One guard for start and reset, so a double press cannot start two timers or reset a fresh one.
+// It is an app_timer, not a time_ms() difference: in the emulator time_ms() returned seconds and
+// milliseconds out of step (a -699 ms difference), and wall time also jumps on a time change.
+static bool prv_guard_pass(void) {
+  if (s_guard_timer) {
+    APP_LOG(APP_LOG_LEVEL_DEBUG, "main: guard ignored a press");
+    return false;
+  }
+  s_guard_timer = app_timer_register(GUARD_MS, prv_guard_release, NULL);
+  return true;
+}
+
+static void prv_refresh(void) {
+  s_active_count = timers_core_display_order(timers_get(0), TIMERS_MAX, s_order);
+  bool running = false;
+  for (int i = 0; i < s_active_count; i++) {
+    if (timers_get(s_order[i])->state == TIMER_RUNNING) {
+      running = true;
+    }
+  }
+  timers_set_second_ticks(running);
+  if (s_menu) {
+    menu_layer_reload_data(s_menu);
+  }
+}
+
+static void prv_toast_hide(void *data) {
+  s_toast_timer = NULL;
+  layer_set_hidden(text_layer_get_layer(s_toast), true);
+}
+
+static void prv_toast_show(const char *text) {
+  text_layer_set_text(s_toast, text);
+  layer_set_hidden(text_layer_get_layer(s_toast), false);
+  if (s_toast_timer) {
+    app_timer_cancel(s_toast_timer);
+  }
+  s_toast_timer = app_timer_register(TOAST_MS, prv_toast_hide, NULL);
+}
+
+static uint16_t prv_num_sections(MenuLayer *menu, void *ctx) {
+  return SECTION_COUNT;
+}
+
+static uint16_t prv_num_rows(MenuLayer *menu, uint16_t section, void *ctx) {
+  return section == SECTION_ACTIVE ? (uint16_t)s_active_count : PRESET_COUNT + 1;
+}
+
+static int16_t prv_cell_height(MenuLayer *menu, MenuIndex *index, void *ctx) {
+  return index->section == SECTION_ACTIVE ? ROW_ACTIVE_H : ROW_PRESET_H;
+}
+
+static int16_t prv_header_height(MenuLayer *menu, uint16_t section, void *ctx) {
+  return section == SECTION_ACTIVE && s_missed_alarm ? HEADER_MISSED_H : 0;
+}
+
+static void prv_draw_header(GContext *ctx, const Layer *cell, uint16_t section, void *data) {
+  if (section != SECTION_ACTIVE || !s_missed_alarm) {
+    return;
+  }
+  GRect b = layer_get_bounds(cell);
+  graphics_context_set_text_color(ctx, GColorBlack);
+  graphics_draw_text(ctx, "Alarm may have been missed", fonts_get_system_font(FONT_KEY_GOTHIC_18),
+                     GRect(4, 0, b.size.w - 8, b.size.h), GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter,
+                     NULL);
+}
+
+static void prv_draw_active(GContext *ctx, const Layer *cell, const Timer *t) {
+  GRect b = layer_get_bounds(cell);
+  int64_t now = time(NULL);
+  char left[16];
+  char right[24];
+  int32_t remaining = t->state == TIMER_PAUSED ? (int32_t)t->remaining_s : (int32_t)((int64_t)t->end_at - now);
+  fmt_duration(left, sizeof(left), remaining);
+  if (t->state == TIMER_RUNNING) {
+    time_t end = t->end_at;
+    struct tm *lt = localtime(&end);
+    char clock[12];
+    fmt_clock(clock, sizeof(clock), lt->tm_hour, lt->tm_min, clock_is_24h_style());
+    snprintf(right, sizeof(right), ARROW " %s", clock);
+  } else if (t->state == TIMER_PAUSED) {
+    snprintf(right, sizeof(right), "Paused");
+  } else if (t->state == TIMER_RINGING) {
+    snprintf(right, sizeof(right), "Ringing");
+  } else {
+    snprintf(right, sizeof(right), "Overtime");
+  }
+  graphics_draw_text(ctx, left, fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD), GRect(6, 2, b.size.w / 2 + 10, 34),
+                     GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+  graphics_draw_text(ctx, right, fonts_get_system_font(FONT_KEY_GOTHIC_18), GRect(b.size.w / 2, 12, b.size.w / 2 - 6, 24),
+                     GTextOverflowModeFill, GTextAlignmentRight, NULL);
+}
+
+static void prv_draw_row(GContext *ctx, const Layer *cell, MenuIndex *index, void *data) {
+  if (index->section == SECTION_ACTIVE) {
+    prv_draw_active(ctx, cell, timers_get(s_order[index->row]));
+    return;
+  }
+  if (index->row == PRESET_COUNT) {
+    menu_cell_basic_draw(ctx, cell, "Custom", NULL, NULL);
+    return;
+  }
+  char title[12];
+  fmt_preset(title, sizeof(title), s_presets_min[index->row]);
+  menu_cell_basic_draw(ctx, cell, title, NULL, NULL);
+}
+
+static void prv_select_to_timer(int slot) {
+  for (int i = 0; i < s_active_count; i++) {
+    if (s_order[i] == slot) {
+      menu_layer_set_selected_index(s_menu, (MenuIndex){.section = SECTION_ACTIVE, .row = (uint16_t)i},
+                                    MenuRowAlignCenter, true);
+      return;
+    }
+  }
+}
+
+static void prv_select_click(MenuLayer *menu, MenuIndex *index, void *data) {
+  if (index->section == SECTION_ACTIVE) {
+    // After a start the cursor jumps onto the new timer, so the second press of a double press would
+    // pause it. Pause does not arm the guard, but it respects a running one.
+    if (s_guard_timer) {
+      APP_LOG(APP_LOG_LEVEL_DEBUG, "main: guard ignored a pause toggle");
+      return;
+    }
+    int slot = s_order[index->row];
+    if (!timers_toggle_pause(slot)) {
+      APP_LOG(APP_LOG_LEVEL_DEBUG, "main: select ignored for timer %d (%s)", slot,
+              timer_state_name(timers_get(slot)->state));
+    }
+    prv_refresh();
+    // Pausing moves the timer below the running ones; the cursor follows it.
+    prv_select_to_timer(slot);
+    return;
+  }
+  if (index->row == PRESET_COUNT) {
+    APP_LOG(APP_LOG_LEVEL_DEBUG, "main: Custom needs a long Select");
+    return;
+  }
+  if (!prv_guard_pass()) {
+    return;
+  }
+  int slot = timers_start((uint32_t)s_presets_min[index->row] * 60);
+  if (slot < 0) {
+    prv_toast_show("Max 4 timers");
+    APP_LOG(APP_LOG_LEVEL_INFO, "main: refused a fifth timer; double pulse comes with vibes");
+    return;
+  }
+  APP_LOG(APP_LOG_LEVEL_INFO, "main: started timer %d", slot);
+  prv_refresh();
+  prv_select_to_timer(slot);
+}
+
+static void prv_select_long_click(MenuLayer *menu, MenuIndex *index, void *data) {
+  if (index->section == SECTION_ACTIVE) {
+    int slot = s_order[index->row];
+    if (!prv_guard_pass()) {
+      return;
+    }
+    if (timers_reset(slot)) {
+      APP_LOG(APP_LOG_LEVEL_INFO, "main: timer %d reset; confirmation pulse comes with vibes", slot);
+    }
+    prv_refresh();
+    return;
+  }
+  if (index->row == PRESET_COUNT) {
+    APP_LOG(APP_LOG_LEVEL_DEBUG, "main: editor is not implemented yet");
+  }
+}
+
+static void prv_window_load(Window *window) {
+  Layer *root = window_get_root_layer(window);
+  GRect bounds = layer_get_bounds(root);
+
+  s_status_bar = status_bar_layer_create();
+  layer_add_child(root, status_bar_layer_get_layer(s_status_bar));
+
+  s_missed_alarm = timers_take_missed_alarm();
+  // The menu picks its initial selection while the callbacks are set, so the active rows must
+  // already be counted; otherwise the cursor starts on the first preset.
+  prv_refresh();
+  s_menu = menu_layer_create(
+      GRect(0, STATUS_BAR_LAYER_HEIGHT, bounds.size.w, bounds.size.h - STATUS_BAR_LAYER_HEIGHT));
+  menu_layer_set_callbacks(s_menu, NULL, (MenuLayerCallbacks){
+      .get_num_sections = prv_num_sections,
+      .get_num_rows = prv_num_rows,
+      .get_cell_height = prv_cell_height,
+      .get_header_height = prv_header_height,
+      .draw_header = prv_draw_header,
+      .draw_row = prv_draw_row,
+      .select_click = prv_select_click,
+      .select_long_click = prv_select_long_click,
+  });
+  menu_layer_set_click_config_onto_window(s_menu, window);
+  layer_add_child(root, menu_layer_get_layer(s_menu));
+
+  s_toast = text_layer_create(GRect(0, bounds.size.h - TOAST_H, bounds.size.w, TOAST_H));
+  text_layer_set_background_color(s_toast, GColorBlack);
+  text_layer_set_text_color(s_toast, GColorWhite);
+  text_layer_set_font(s_toast, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD));
+  text_layer_set_text_alignment(s_toast, GTextAlignmentCenter);
+  layer_set_hidden(text_layer_get_layer(s_toast), true);
+  layer_add_child(root, text_layer_get_layer(s_toast));
+
+  timers_set_change_handler(prv_refresh);
+  prv_refresh();
+}
+
+static void prv_window_disappear(Window *window) {
+  timers_set_second_ticks(false);
+}
+
+static void prv_window_appear(Window *window) {
+  prv_refresh();
+}
+
+static void prv_window_unload(Window *window) {
+  timers_set_change_handler(NULL);
+  timers_set_second_ticks(false);
+  if (s_toast_timer) {
+    app_timer_cancel(s_toast_timer);
+    s_toast_timer = NULL;
+  }
+  if (s_guard_timer) {
+    app_timer_cancel(s_guard_timer);
+    s_guard_timer = NULL;
+  }
+  text_layer_destroy(s_toast);
+  menu_layer_destroy(s_menu);
+  s_menu = NULL;
+  status_bar_layer_destroy(s_status_bar);
+  // The main window only unloads when Back leaves the app, so the user goes straight to the watchface.
+  exit_reason_set(APP_EXIT_ACTION_PERFORMED_SUCCESSFULLY);
+}
+
+void main_window_push(void) {
+  if (!s_window) {
+    s_window = window_create();
+    window_set_window_handlers(s_window, (WindowHandlers){
+        .load = prv_window_load,
+        .appear = prv_window_appear,
+        .disappear = prv_window_disappear,
+        .unload = prv_window_unload,
+    });
+  }
+  window_stack_push(s_window, true);
+}
+
+void main_window_deinit(void) {
+  if (s_window) {
+    window_destroy(s_window);
+    s_window = NULL;
+  }
+}

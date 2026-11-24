@@ -158,6 +158,39 @@ int timers_core_ring_queue(const Timer *timers, int count, uint8_t *out) {
   return n;
 }
 
+// Timers with an end time (running, ringing, overtime) come first by end time; paused ones follow
+// by remaining time, since they have no end time to compare.
+static bool display_before(const Timer *a, int ia, const Timer *b, int ib) {
+  bool a_paused = a->state == TIMER_PAUSED;
+  bool b_paused = b->state == TIMER_PAUSED;
+  if (a_paused != b_paused) {
+    return !a_paused;
+  }
+  uint32_t ka = a_paused ? a->remaining_s : a->end_at;
+  uint32_t kb = b_paused ? b->remaining_s : b->end_at;
+  if (ka != kb) {
+    return ka < kb;
+  }
+  return ia < ib;
+}
+
+int timers_core_display_order(const Timer *timers, int count, uint8_t *out) {
+  int n = 0;
+  for (int i = 0; i < count; i++) {
+    if (timers[i].state == TIMER_IDLE) {
+      continue;
+    }
+    int j = n;
+    while (j > 0 && display_before(&timers[i], i, &timers[out[j - 1]], out[j - 1])) {
+      out[j] = out[j - 1];
+      j--;
+    }
+    out[j] = (uint8_t)i;
+    n++;
+  }
+  return n;
+}
+
 bool timers_core_vibrating(const Timer *timers, int count) {
   for (int i = 0; i < count; i++) {
     if (timers[i].state == TIMER_RINGING) {

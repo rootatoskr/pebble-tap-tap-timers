@@ -248,6 +248,39 @@ static void test_restored_within_limit_rings_the_rest(void) {
   CHECK(t.state == TIMER_OVERTIME);
 }
 
+static void test_display_order(void) {
+  Timer timers[TIMERS_MAX] = {{0}};
+  uint8_t order[TIMERS_MAX];
+  CHECK(timers_core_display_order(timers, TIMERS_MAX, order) == 0);
+  timer_start(&timers[0], 900, T0, &CFG);
+  timer_start(&timers[1], 300, T0, &CFG);
+  timer_start(&timers[2], 600, T0, &CFG);
+  timer_start(&timers[3], 400, T0, &CFG);
+  timer_toggle_pause(&timers[2], T0 + 100, &CFG);
+  timer_toggle_pause(&timers[0], T0 + 100, &CFG);
+  CHECK(timers_core_display_order(timers, TIMERS_MAX, order) == 4);
+  CHECK(order[0] == 1);
+  CHECK(order[1] == 3);
+  CHECK(order[2] == 2);
+  CHECK(order[3] == 0);
+  timers_core_tick(timers, TIMERS_MAX, T0 + 300, &CFG);
+  CHECK(timers[1].state == TIMER_RINGING);
+  CHECK(timers_core_display_order(timers, TIMERS_MAX, order) == 4);
+  CHECK(order[0] == 1);
+  timer_reset(&timers[3]);
+  CHECK(timers_core_display_order(timers, TIMERS_MAX, order) == 3);
+  CHECK(order[0] == 1 && order[1] == 2 && order[2] == 0);
+}
+
+static void test_display_order_ties_by_index(void) {
+  Timer timers[3] = {{0}, {0}, {0}};
+  timer_start(&timers[2], 300, T0, &CFG);
+  timer_start(&timers[0], 300, T0, &CFG);
+  uint8_t order[3];
+  CHECK(timers_core_display_order(timers, 3, order) == 2);
+  CHECK(order[0] == 0 && order[1] == 2);
+}
+
 static void test_next_change(void) {
   Timer timers[3] = {{0}, {0}, {0}};
   CHECK(timers_core_next_change(timers, 3, T0, &CFG) == -1);
@@ -351,6 +384,8 @@ void run_timer_core_tests(void) {
   RUN(test_restart_uses_original_duration);
   RUN(test_restored_long_overdue_goes_to_overtime);
   RUN(test_restored_within_limit_rings_the_rest);
+  RUN(test_display_order);
+  RUN(test_display_order_ties_by_index);
   RUN(test_next_change);
   RUN(test_free_slot_and_mark_warned);
   RUN(test_to_sched);

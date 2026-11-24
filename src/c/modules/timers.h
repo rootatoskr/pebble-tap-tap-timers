@@ -5,10 +5,13 @@
 #include "timer_core.h"
 
 typedef void (*TimersRingHandler)(void);
+typedef void (*TimersChangeHandler)(void);
 
 void timers_init(void);
 void timers_deinit(void);
 void timers_set_ring_handler(TimersRingHandler handler);
+void timers_set_change_handler(TimersChangeHandler handler);
+void timers_set_second_ticks(bool enabled);
 const Timer *timers_get(int index);
 int timers_start(uint32_t duration_s);
 bool timers_toggle_pause(int index);

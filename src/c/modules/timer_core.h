@@ -54,6 +54,7 @@ bool timer_restart(Timer *t, int64_t now, const TimerConfig *cfg);
 TimerTick timers_core_tick(Timer *timers, int count, int64_t now, const TimerConfig *cfg);
 int64_t timers_core_next_change(const Timer *timers, int count, int64_t now, const TimerConfig *cfg);
 int timers_core_ring_queue(const Timer *timers, int count, uint8_t *out);
+int timers_core_display_order(const Timer *timers, int count, uint8_t *out);
 bool timers_core_vibrating(const Timer *timers, int count);
 int timers_core_free_slot(const Timer *timers, int count);
 void timers_core_to_sched(const Timer *timers, int count, SchedTimer *out);

@@ -7,6 +7,8 @@ static Timer s_timers[TIMERS_MAX];
 static TimerConfig s_config = {.warn_lead_s = TIMER_DEFAULT_WARN_LEAD_S, .ring_limit_s = TIMER_DEFAULT_RING_LIMIT_S};
 static AppTimer *s_event_timer;
 static TimersRingHandler s_ring_handler;
+static TimersChangeHandler s_change_handler;
+static bool s_second_ticks;
 static bool s_missed_alarm;
 
 static void prv_engine_run(void);
@@ -53,10 +55,26 @@ static void prv_engine_run(void) {
     }
   }
   prv_arm_event_timer(now_s, now_ms);
+  if (s_change_handler) {
+    s_change_handler();
+  }
 }
 
 static void prv_tick_handler(struct tm *tick_time, TimeUnits units_changed) {
   prv_engine_run();
+}
+
+void timers_set_second_ticks(bool enabled) {
+  if (enabled == s_second_ticks) {
+    return;
+  }
+  s_second_ticks = enabled;
+  tick_timer_service_subscribe(enabled ? SECOND_UNIT : MINUTE_UNIT, prv_tick_handler);
+  APP_LOG(APP_LOG_LEVEL_DEBUG, "timers: tick unit=%s", enabled ? "second" : "minute");
+}
+
+void timers_set_change_handler(TimersChangeHandler handler) {
+  s_change_handler = handler;
 }
 
 static void prv_wakeup_handler(WakeupId wakeup_id, int32_t cookie) {
