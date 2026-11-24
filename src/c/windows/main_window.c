@@ -2,6 +2,7 @@
 
 #include "../modules/format.h"
 #include "../modules/timers.h"
+#include "editor_window.h"
 
 #define ROW_ACTIVE_H 44
 #define ROW_PRESET_H 36
@@ -42,6 +43,7 @@ static uint8_t s_order[TIMERS_MAX];
 static int s_active_count;
 static bool s_missed_alarm;
 static AppTimer *s_guard_timer;
+static int s_pending_select = -1;
 
 static void prv_guard_release(void *data) {
   s_guard_timer = NULL;
@@ -163,6 +165,11 @@ static void prv_draw_row(GContext *ctx, const Layer *cell, MenuIndex *index, voi
 }
 
 static void prv_select_to_timer(int slot) {
+  // While the editor covers this window the menu does not scroll, so the move waits for appear.
+  if (window_stack_get_top_window() != s_window) {
+    s_pending_select = slot;
+    return;
+  }
   for (int i = 0; i < s_active_count; i++) {
     if (s_order[i] == slot) {
       menu_layer_set_selected_index(s_menu, (MenuIndex){.section = SECTION_ACTIVE, .row = (uint16_t)i},
@@ -170,6 +177,22 @@ static void prv_select_to_timer(int slot) {
       return;
     }
   }
+}
+
+// Shared by presets and the editor, so both go through the same guard and the 4-timer limit.
+static int prv_start(uint32_t seconds) {
+  if (!prv_guard_pass()) {
+    return EDITOR_START_GUARDED;
+  }
+  int slot = timers_start(seconds);
+  if (slot < 0) {
+    APP_LOG(APP_LOG_LEVEL_INFO, "main: refused a fifth timer; double pulse comes with vibes");
+    return EDITOR_START_FULL;
+  }
+  APP_LOG(APP_LOG_LEVEL_INFO, "main: started timer %d for %d s", slot, (int)seconds);
+  prv_refresh();
+  prv_select_to_timer(slot);
+  return slot;
 }
 
 static void prv_select_click(MenuLayer *menu, MenuIndex *index, void *data) {
@@ -194,18 +217,9 @@ static void prv_select_click(MenuLayer *menu, MenuIndex *index, void *data) {
     APP_LOG(APP_LOG_LEVEL_DEBUG, "main: Custom needs a long Select");
     return;
   }
-  if (!prv_guard_pass()) {
-    return;
-  }
-  int slot = timers_start((uint32_t)s_presets_min[index->row] * 60);
-  if (slot < 0) {
+  if (prv_start(s_presets_min[index->row] * 60) == EDITOR_START_FULL) {
     prv_toast_show("Max 4 timers");
-    APP_LOG(APP_LOG_LEVEL_INFO, "main: refused a fifth timer; double pulse comes with vibes");
-    return;
   }
-  APP_LOG(APP_LOG_LEVEL_INFO, "main: started timer %d", slot);
-  prv_refresh();
-  prv_select_to_timer(slot);
 }
 
 static void prv_select_long_click(MenuLayer *menu, MenuIndex *index, void *data) {
@@ -221,7 +235,7 @@ static void prv_select_long_click(MenuLayer *menu, MenuIndex *index, void *data)
     return;
   }
   if (index->row == PRESET_COUNT) {
-    APP_LOG(APP_LOG_LEVEL_DEBUG, "main: editor is not implemented yet");
+    editor_window_push(prv_start);
   }
 }
 
@@ -272,6 +286,11 @@ static void prv_window_disappear(Window *window) {
 
 static void prv_window_appear(Window *window) {
   prv_refresh();
+  if (s_pending_select >= 0) {
+    int slot = s_pending_select;
+    s_pending_select = -1;
+    prv_select_to_timer(slot);
+  }
 }
 
 static void prv_window_unload(Window *window) {
@@ -309,6 +328,7 @@ void main_window_push(void) {
 }
 
 void main_window_deinit(void) {
+  editor_window_deinit();
   if (s_window) {
     window_destroy(s_window);
     s_window = NULL;
