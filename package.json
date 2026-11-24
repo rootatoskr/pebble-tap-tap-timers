@@ -23,7 +23,14 @@
       "dummy"
     ],
     "resources": {
-      "media": []
+      "media": [
+        {
+          "type": "bitmap",
+          "name": "IMAGE_ICON",
+          "file": "icon.png",
+          "menuIcon": true
+        }
+      ]
     }
   }
 }
