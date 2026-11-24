@@ -1,8 +1,8 @@
 #pragma once
 
 #include <stdbool.h>
-#include <stdint.h>
 
+// The caller measures both windows with app_timer and reports when they end.
 #define TAPS_IGNORE_AFTER_VIBE_MS 150
 #define TAPS_WINDOW_MS 700
 
@@ -13,12 +13,12 @@ typedef enum {
 } TapsResult;
 
 typedef struct {
-  int64_t vibe_busy_until_ms;
-  int64_t first_tap_ms;
+  bool vibe_busy;
   bool armed;
 } Taps;
 
 void taps_reset(Taps *taps);
-void taps_vibe_started(Taps *taps, int64_t now_ms, uint32_t duration_ms);
-TapsResult taps_on_tap(Taps *taps, int64_t now_ms);
-bool taps_expire(Taps *taps, int64_t now_ms);
+void taps_vibe_started(Taps *taps);
+void taps_vibe_quiet(Taps *taps);
+TapsResult taps_on_tap(Taps *taps);
+bool taps_window_expired(Taps *taps);
