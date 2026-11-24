@@ -10,7 +10,13 @@
 #define TOAST_MS 1500
 #define GUARD_MS 700
 #define PRESET_COUNT 8
-#define ARROW "\xe2\x86\x92"
+#define ARROW_W 14
+#define ARROW_H 9
+#define ARROW_GAP 4
+#define COLOR_NORMAL_BG GColorWhite
+#define COLOR_NORMAL_FG GColorBlack
+#define COLOR_HIGHLIGHT_BG GColorBlack
+#define COLOR_HIGHLIGHT_FG GColorWhite
 
 enum {
   SECTION_ACTIVE,
@@ -20,6 +26,12 @@ enum {
 
 // Defaults until the settings module delivers the presets from the phone.
 static const uint16_t s_presets_min[PRESET_COUNT] = {1, 3, 5, 10, 15, 25, 30, 60};
+
+// The "→" glyph exists in the system font but renders in a fixed blue, ignoring the text color,
+// so the arrow is a filled path drawn in the row's foreground color.
+static GPoint s_arrow_points[] = {{0, 3}, {8, 3}, {8, 0}, {13, 4}, {8, 8}, {8, 5}, {0, 5}};
+static const GPathInfo s_arrow_info = {.num_points = ARRAY_LENGTH(s_arrow_points), .points = s_arrow_points};
+static GPath *s_arrow;
 
 static Window *s_window;
 static StatusBarLayer *s_status_bar;
@@ -112,9 +124,7 @@ static void prv_draw_active(GContext *ctx, const Layer *cell, const Timer *t) {
   if (t->state == TIMER_RUNNING) {
     time_t end = t->end_at;
     struct tm *lt = localtime(&end);
-    char clock[12];
-    fmt_clock(clock, sizeof(clock), lt->tm_hour, lt->tm_min, clock_is_24h_style());
-    snprintf(right, sizeof(right), ARROW " %s", clock);
+    fmt_clock(right, sizeof(right), lt->tm_hour, lt->tm_min, clock_is_24h_style());
   } else if (t->state == TIMER_PAUSED) {
     snprintf(right, sizeof(right), "Paused");
   } else if (t->state == TIMER_RINGING) {
@@ -124,8 +134,18 @@ static void prv_draw_active(GContext *ctx, const Layer *cell, const Timer *t) {
   }
   graphics_draw_text(ctx, left, fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD), GRect(6, 2, b.size.w / 2 + 10, 34),
                      GTextOverflowModeFill, GTextAlignmentLeft, NULL);
-  graphics_draw_text(ctx, right, fonts_get_system_font(FONT_KEY_GOTHIC_18), GRect(b.size.w / 2, 12, b.size.w / 2 - 6, 24),
-                     GTextOverflowModeFill, GTextAlignmentRight, NULL);
+  GFont small = fonts_get_system_font(FONT_KEY_GOTHIC_18);
+  GRect right_box = GRect(b.size.w / 2, 12, b.size.w / 2 - 6, 24);
+  graphics_draw_text(ctx, right, small, right_box, GTextOverflowModeFill, GTextAlignmentRight, NULL);
+  if (t->state == TIMER_RUNNING) {
+    GSize text = graphics_text_layout_get_content_size(right, small, right_box, GTextOverflowModeFill,
+                                                       GTextAlignmentRight);
+    int16_t x = right_box.origin.x + right_box.size.w - text.w - ARROW_GAP - ARROW_W;
+    int16_t y = right_box.origin.y + 7;
+    graphics_context_set_fill_color(ctx, menu_cell_layer_is_highlighted(cell) ? COLOR_HIGHLIGHT_FG : COLOR_NORMAL_FG);
+    gpath_move_to(s_arrow, GPoint(x, y));
+    gpath_draw_filled(ctx, s_arrow);
+  }
 }
 
 static void prv_draw_row(GContext *ctx, const Layer *cell, MenuIndex *index, void *data) {
@@ -228,7 +248,10 @@ static void prv_window_load(Window *window) {
       .select_click = prv_select_click,
       .select_long_click = prv_select_long_click,
   });
+  menu_layer_set_normal_colors(s_menu, COLOR_NORMAL_BG, COLOR_NORMAL_FG);
+  menu_layer_set_highlight_colors(s_menu, COLOR_HIGHLIGHT_BG, COLOR_HIGHLIGHT_FG);
   menu_layer_set_click_config_onto_window(s_menu, window);
+  s_arrow = gpath_create(&s_arrow_info);
   layer_add_child(root, menu_layer_get_layer(s_menu));
 
   s_toast = text_layer_create(GRect(0, bounds.size.h - TOAST_H, bounds.size.w, TOAST_H));
@@ -265,6 +288,8 @@ static void prv_window_unload(Window *window) {
   text_layer_destroy(s_toast);
   menu_layer_destroy(s_menu);
   s_menu = NULL;
+  gpath_destroy(s_arrow);
+  s_arrow = NULL;
   status_bar_layer_destroy(s_status_bar);
   // The main window only unloads when Back leaves the app, so the user goes straight to the watchface.
   exit_reason_set(APP_EXIT_ACTION_PERFORMED_SUCCESSFULLY);

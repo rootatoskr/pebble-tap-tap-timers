@@ -112,7 +112,7 @@ Required design:
 
 ## Technical constraints and verified facts
 
-- The "→" glyph may be missing from system fonts: check it in the emulator; if it is missing, propose a replacement. The UI is in English, so no custom font for Cyrillic is needed (unlike Spool).
+- The "→" glyph exists in the system font but renders in a fixed blue that ignores the text color (checked in the emulator), so the end-time arrow is drawn with `GPath` in the row's foreground color; do not use the glyph. The UI is in English, so no custom font for Cyrillic is needed (unlike Spool).
 - Power use (Conserving Battery Life guide): second ticks only while a countdown is visible on screen, otherwise minute ticks; the Vibes API used sparingly and with short patterns; the backlight only for short periods; the accelerometer only via tap events, no sampling.
 - `quiet_time_is_active()`: there is no page for it in the reference; check that it exists and its signature in `pebble.h` of the installed SDK.
 - The build reports that `package.json` has no `usesPermissions`; this is expected: the app uses neither network nor location.
