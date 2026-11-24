@@ -87,6 +87,7 @@ All settings and presets are one struct, saved with `persist_write_data` under a
 Wakeup API limits (Wakeup guide; check the `.md` version before writing code):
 - at most 8 scheduled wakeups per app; the ninth returns `E_OUT_OF_RESOURCES` (-7);
 - each wakeup takes a ±1 min window in which no app on the watch can schedule another one; a clash returns `E_RANGE` (-8);
+- the sources disagree on that window: `pebble.h` (h:3467–3470) describes it as ±1 min from the app's own wakeups, the Wakeup guide as ±1 min from the wakeups of all apps; stepping through slot candidates covers both cases;
 - not within 30 s of now; a time in the past returns `E_INVALID_ARGUMENT` (-4); `E_INTERNAL` (-3) is also possible;
 - a non-negative value is a `WakeupId`; the on-watch behaviour of `notify_if_missed` is not documented and is checked on the real watch.
 
@@ -102,7 +103,7 @@ Required design:
 
 - The schema number is its own key; the first schema version is 1.
 - Running timers are stored with their absolute end time; paused timers with their remaining time. The display is always recomputed from absolute time, never from a tick counter.
-- One value is at most 256 bytes (`PERSIST_DATA_MAX_LENGTH`); check the total per-app limit in the Persistent Storage guide.
+- One value is at most 256 bytes (`PERSIST_DATA_MAX_LENGTH`); the total limit is 1 MB per app on emery (Persistent Storage guide); values are small, so this is not a constraint.
 - Migrations in a safe order: new keys first, then the schema number, then deleting old keys. An interrupted migration completes on the next launch.
 - Write on state change, not on every tick.
 
@@ -177,7 +178,7 @@ For help on any command, add `--help`. Do not invent options that are not in `--
 
 Do not stop at a successful build.
 
-1. `pebble build` with no warnings, plus the host tests for the scheduling core.
+1. `pebble build` with no warnings from project code; the SDK linker warning 'ld: warning: .../build/emery/pebble-app.elf has a LOAD segment with RWX permissions' is known and accepted. Plus the host tests for the scheduling core.
 2. `pebble install --emulator emery --logs` – wait for the app to start, check the logs, stop with Ctrl-C.
 3. `pebble emu-app-config --emulator emery` – change presets and settings, save; check that the watch received and stored them.
 4. `pebble screenshot --scale 6 --no-open screenshot.png` – look at the screenshot.
