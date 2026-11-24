@@ -1,27 +1,24 @@
 {
   "name": "pebble-tap-tap-timers",
-  "author": "MakeAwesomeHappen",
-  "version": "1.0.0",
+  "author": "rootatoskr",
+  "version": "0.1.0",
   "keywords": ["pebble-app"],
   "private": true,
   "dependencies": {},
   "pebble": {
-    "displayName": "pebble-tap-tap-timers",
+    "displayName": "Tap Tap Timers",
     "uuid": "e37f54f7-8597-46e2-a02b-0c4b2ef4cb17",
     "sdkVersion": "3",
     "enableMultiJS": true,
     "targetPlatforms": [
-      "aplite",
-      "basalt",
-      "chalk",
-      "diorite",
-      "emery",
-      "flint",
-      "gabbro"
+      "emery"
     ],
     "watchapp": {
       "watchface": false
     },
+    "capabilities": [
+      "configurable"
+    ],
     "messageKeys": [
       "dummy"
     ],
