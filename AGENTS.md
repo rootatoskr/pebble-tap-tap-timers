@@ -69,10 +69,12 @@ Layout follows the Modular App Architecture guide: wscript compiles every `.c` u
 - Pure modules without `pebble.h`, compiled both by the SDK build and by the host compiler for the tests in `tests/`:
   - `modules/schedule.c` – event scheduling core: collecting alarm and warning events, merging within a minute, choosing a wakeup slot, handling -3 / -4 / -7 / -8;
   - `modules/taps.c` – shake-to-dismiss logic: ignore window during and after vibration, half-open 700 ms window for the second tap;
-  - `modules/timer_core.c` – timer struct (16 bytes), state transitions (idle / running / paused / ringing / overtime), warned flag, ring queue, ring limit with a 30 min cap for "until dismissed", restore validation.
-- `modules/timers.c` – the Pebble side of the timers: holds the 4 timers, the event engine (one `app_timer` for the next state change, a tick check against absolute time, `wakeup_service_subscribe` as a safety net), cancelling own wakeups on launch, scheduling the nearest wakeup on exit, the missed-alarm flag.
+  - `modules/timer_core.c` – timer struct (16 bytes), state transitions (idle / running / paused / ringing / overtime), warned flag, ring queue, ring limit with a 30 min cap for "until dismissed", restore validation, display order for the main screen (timers with an end time by end time, then paused ones by remaining time);
+  - `modules/format.c` – text formatting without `snprintf`: remaining time ("m:ss" or "h:mm:ss"), clock time for 12h ("5:49 PM") and 24h ("17:49"), preset labels ("5 min").
+- `modules/timers.c` – the Pebble side of the timers: holds the 4 timers, the event engine (one `app_timer` for the next state change, a tick check against absolute time, `wakeup_service_subscribe` as a safety net), cancelling own wakeups on launch, scheduling the nearest wakeup on exit, the missed-alarm flag. Ticks every minute; a window switches it to every second while it shows a running countdown, and gets a change callback after every engine run to redraw.
 - `modules/storage.c` – persistent storage. Keys: 1 `SCHEMA` (int, current version 1), 2 `SETTINGS` (settings blob, not written yet), 3 `TIMERS` (4 × 16-byte timers, 64 bytes), 4 `WAKEUP_ID` (int, -1 when none), 5 `MISSED_ALARM` (bool, set when scheduling a wakeup for a pending alarm failed; cleared after the main screen shows it).
-- Planned, not written yet: `modules/settings.c` (settings and presets from the phone), `modules/vibes.c` (vibration patterns, Quiet Time, backlight), `windows/main_window.c`, `windows/editor_window.c`, `windows/alarm_window.c`.
+- `windows/main_window.c` – StatusBarLayer with the clock and a MenuLayer with two sections: active timers (remaining time and end time) and the 8 presets plus "Custom". Starts, pauses, resumes and resets timers; refuses a fifth timer with a "Max 4 timers" toast; shows "Alarm may have been missed" from the missed-alarm flag; sets `APP_EXIT_ACTION_PERFORMED_SUCCESSFULLY` when it unloads. The 700 ms double-press guard is an `app_timer` (not `time_ms()`, whose seconds and milliseconds were out of step in the emulator); while it runs, a pause toggle is ignored too. Presets are constants until the settings module exists.
+- Planned, not written yet: `modules/settings.c` (settings and presets from the phone), `modules/vibes.c` (vibration patterns, Quiet Time, backlight), `windows/editor_window.c`, `windows/alarm_window.c`.
 
 ### Phone (`src/pkjs/`)
 
@@ -233,6 +235,7 @@ Do not keep `pebble logs` or `--logs` open on the real watch longer than needed:
 ## Git
 
 - After every working step checked in the emulator, make a separate logical commit with a short English description. Commit nothing if the build or tests fail.
+- A commit that changes the architecture (modules, windows, storage keys, responsibilities) also updates the Architecture section of `AGENTS.md` in the same commit.
 - `AGENTS.md` and `CLAUDE.md` are tracked in the repository. Commits may add or change them, and commit messages may name them (e.g. "Update AGENTS.md").
 - Apart from these two files, no mentions of Claude, Anthropic or AI assistants: not in commit messages, code, comments, README, CHANGELOG or other project files. No signatures and no trailers (Co-Authored-By or others). Do not describe any work as AI-generated.
 - Author and committer are the GitHub no-reply address `rootatoskr <129084982+rootatoskr@users.noreply.github.com>`, in the repository's local config. Never use the user's personal e-mail.
