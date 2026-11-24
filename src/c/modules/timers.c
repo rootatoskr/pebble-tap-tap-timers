@@ -18,8 +18,8 @@ static void prv_event_timer_cb(void *data) {
   prv_engine_run();
 }
 
-static void prv_arm_event_timer(int64_t now_s, uint16_t now_ms) {
-  int64_t next = timers_core_next_change(s_timers, TIMERS_MAX, now_s, &s_config);
+static void prv_arm_event_timer(int64_t now) {
+  int64_t next = timers_core_next_change(s_timers, TIMERS_MAX, now, &s_config);
   if (next < 0) {
     if (s_event_timer) {
       app_timer_cancel(s_event_timer);
@@ -27,7 +27,7 @@ static void prv_arm_event_timer(int64_t now_s, uint16_t now_ms) {
     }
     return;
   }
-  uint32_t delay = sched_delay_ms(now_s, now_ms, next);
+  uint32_t delay = sched_wait_ms(now, next);
   if (s_event_timer && app_timer_reschedule(s_event_timer, delay)) {
     return;
   }
@@ -37,10 +37,8 @@ static void prv_arm_event_timer(int64_t now_s, uint16_t now_ms) {
 // Driven by the app_timer, the tick handler and the wakeup handler alike; every call re-reads the
 // absolute time, so a system time change or a late app_timer is corrected on the next call.
 static void prv_engine_run(void) {
-  time_t now_s;
-  uint16_t now_ms;
-  time_ms(&now_s, &now_ms);
-  TimerTick tick = timers_core_tick(s_timers, TIMERS_MAX, now_s, &s_config);
+  time_t now = time(NULL);
+  TimerTick tick = timers_core_tick(s_timers, TIMERS_MAX, now, &s_config);
   if (tick.changed) {
     storage_save_timers(s_timers, TIMERS_MAX);
     timers_log_state("tick");
@@ -54,7 +52,7 @@ static void prv_engine_run(void) {
       s_ring_handler();
     }
   }
-  prv_arm_event_timer(now_s, now_ms);
+  prv_arm_event_timer(now);
   if (s_change_handler) {
     s_change_handler();
   }

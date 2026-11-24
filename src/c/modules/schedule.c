@@ -68,15 +68,23 @@ int sched_next(const SchedEvent *events, int count, int64_t now) {
   return -1;
 }
 
-uint32_t sched_delay_ms(int64_t now_s, uint16_t now_ms, int64_t at) {
-  int64_t delay = (at - now_s) * 1000 - now_ms;
-  if (delay <= 0) {
+// Only whole seconds from time() are trusted: in the emulator the milliseconds of time_ms() are
+// out of phase with its seconds. Without knowing where inside the current second "now" is, a wait
+// of (at - now) seconds could end up to 1 s late, so the timer is armed one second early and then
+// polls every SCHED_POLL_MS until time() reaches the event.
+uint32_t sched_wait_ms(int64_t now, int64_t at) {
+  int64_t ahead = at - now;
+  if (ahead <= 0) {
     return 0;
   }
-  if (delay > (int64_t)UINT32_MAX) {
+  if (ahead == 1) {
+    return SCHED_POLL_MS;
+  }
+  int64_t wait = (ahead - 1) * 1000;
+  if (wait > (int64_t)UINT32_MAX) {
     return UINT32_MAX;
   }
-  return (uint32_t)delay;
+  return (uint32_t)wait;
 }
 
 int64_t sched_stay_until(int64_t launch_now, int32_t cookie) {

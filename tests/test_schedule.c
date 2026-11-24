@@ -150,12 +150,53 @@ static void test_next_and_due_prefix(void) {
   CHECK(sched_next(events, 0, T0) == -1);
 }
 
-static void test_delay_ms_exact(void) {
-  CHECK(sched_delay_ms(T0, 250, T0 + 25) == 24750);
-  CHECK(sched_delay_ms(T0, 0, T0 + 25) == 25000);
-  CHECK(sched_delay_ms(T0, 0, T0) == 0);
-  CHECK(sched_delay_ms(T0, 500, T0) == 0);
-  CHECK(sched_delay_ms(T0, 0, T0 - 10) == 0);
+static void test_wait_ms(void) {
+  CHECK(sched_wait_ms(T0, T0 + 25) == 24000);
+  CHECK(sched_wait_ms(T0, T0 + 2) == 1000);
+  CHECK(sched_wait_ms(T0, T0 + 1) == SCHED_POLL_MS);
+  CHECK(sched_wait_ms(T0, T0) == 0);
+  CHECK(sched_wait_ms(T0, T0 - 10) == 0);
+}
+
+// Real time runs in milliseconds, but the engine only sees time() == whole seconds. The loop arms
+// sched_wait_ms() again on every wake until time() reaches the event, as the engine does.
+static int64_t simulate_fire_ms(int64_t start_ms, int64_t at, int *wakes) {
+  int64_t t = start_ms;
+  *wakes = 0;
+  for (;;) {
+    int64_t now = t / 1000;
+    if (now >= at) {
+      return t;
+    }
+    t += sched_wait_ms(now, at);
+    (*wakes)++;
+  }
+}
+
+static void test_wait_fires_within_poll_after_event(void) {
+  const int64_t starts[] = {0, 1, 450, 999};
+  const int64_t distances[] = {1, 2, 40, 3600};
+  int64_t worst_late = 0;
+  int worst_wakes = 0;
+  for (int i = 0; i < 4; i++) {
+    for (int j = 0; j < 4; j++) {
+      int64_t start = (int64_t)T0 * 1000 + starts[i];
+      int64_t at = T0 + distances[j];
+      int wakes;
+      int64_t fired = simulate_fire_ms(start, at, &wakes);
+      int64_t late = fired - at * 1000;
+      CHECK(late >= 0);
+      CHECK(late < SCHED_POLL_MS);
+      CHECK(wakes <= 12);
+      if (late > worst_late) {
+        worst_late = late;
+      }
+      if (wakes > worst_wakes) {
+        worst_wakes = wakes;
+      }
+    }
+  }
+  printf("  wait: worst lateness %lld ms, worst wakes %d\n", (long long)worst_late, worst_wakes);
 }
 
 static void test_stay_open_merge_window_59_60_61(void) {
@@ -275,17 +316,18 @@ static void test_schedule_early_slot_and_exact_app_timer(void) {
   CHECK(stay_until == T0 + 600);
   CHECK(sched_stay_open(events, 1, launch, stay_until));
   CHECK(sched_next(events, 1, launch) == 0);
-  uint32_t delay = sched_delay_ms(launch, 0, events[0].at);
-  CHECK(delay == 40000);
-  uint32_t delay_late = sched_delay_ms(launch + 1, 300, events[0].at);
-  CHECK(delay_late == 38700);
+  uint32_t delay = sched_wait_ms(launch, events[0].at);
+  CHECK(delay == 39000);
+  int wakes;
+  int64_t fired = simulate_fire_ms(launch * 1000 + 300, events[0].at, &wakes);
+  CHECK(fired >= events[0].at * 1000 && fired < events[0].at * 1000 + SCHED_POLL_MS);
   CHECK(sched_next(events, 1, events[0].at) == -1);
   CHECK(!sched_stay_open(events, 1, events[0].at, stay_until));
 
   printf("  early slot: event_at=T0+%lld, other app wakeup at T0+%lld\n", (long long)(events[0].at - T0), (long long)(m.busy[0] - T0));
   printf("  tried: T0+%lld (E_RANGE), T0+%lld (E_RANGE), T0+%lld (ok, id %d)\n", (long long)(m.call_at[0] - T0), (long long)(m.call_at[1] - T0), (long long)(m.call_at[2] - T0), (int)r.wakeup_id);
   printf("  launch at T0+%lld, cookie=%d, stay_until=T0+%lld, stay_open=%d\n", (long long)(launch - T0), (int)cookie, (long long)(stay_until - T0), (int)sched_stay_open(events, 1, launch, stay_until));
-  printf("  app_timer delay: %u ms at launch+0.000 s, %u ms at launch+1.300 s -> fires at T0+600.000\n", (unsigned)delay, (unsigned)delay_late);
+  printf("  app_timer: first wait %u ms; launched at T0+560.300 it fires at T0+%lld.%03lld after %d wakes\n", (unsigned)delay, (long long)(fired / 1000 - T0), (long long)(fired % 1000), wakes);
 }
 
 static void test_schedule_late_slot_when_no_early(void) {
@@ -351,7 +393,7 @@ static void test_schedule_four_timers_two_in_same_minute(void) {
   CHECK(sched_stay_open(events, n, T0 + 590, stay_until));
   CHECK(sched_stay_open(events, n, T0 + 600, stay_until));
   CHECK(sched_next(events, n, T0 + 600) == 1);
-  CHECK(sched_delay_ms(T0 + 600, 0, events[1].at) == 30000);
+  CHECK(sched_wait_ms(T0 + 600, events[1].at) == 29000);
   CHECK(!sched_stay_open(events, n, T0 + 630, stay_until));
 }
 
@@ -512,7 +554,7 @@ static void test_time_change_forward_and_back(void) {
   n = sched_collect(timers, 1, 60, T0 - 600, events);
   CHECK(n == 2);
   CHECK(events[1].at == T0 + 300);
-  CHECK(sched_delay_ms(T0 - 600, 0, events[1].at) == 900000);
+  CHECK(sched_wait_ms(T0 - 600, events[1].at) == 899000);
 }
 
 static void test_close_less_than_30s_before_end(void) {
@@ -536,7 +578,8 @@ void run_schedule_tests(void) {
   RUN(test_collect_tie_alarm_before_warning);
   RUN(test_collect_four_timers_sorted);
   RUN(test_next_and_due_prefix);
-  RUN(test_delay_ms_exact);
+  RUN(test_wait_ms);
+  RUN(test_wait_fires_within_poll_after_event);
   RUN(test_stay_open_merge_window_59_60_61);
   RUN(test_schedule_no_events);
   RUN(test_schedule_alarm_10s_early);

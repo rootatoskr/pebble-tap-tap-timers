@@ -18,6 +18,7 @@
 #define SCHED_E_OUT_OF_RESOURCES (-7)
 #define SCHED_E_RANGE (-8)
 #define SCHED_NO_WAKEUP (-1)
+#define SCHED_POLL_MS 100
 
 typedef enum {
   SCHED_EVENT_ALARM = 0,
@@ -53,7 +54,7 @@ typedef struct {
 
 int sched_collect(const SchedTimer *timers, int count, int32_t warn_lead_s, int64_t now, SchedEvent *out);
 int sched_next(const SchedEvent *events, int count, int64_t now);
-uint32_t sched_delay_ms(int64_t now_s, uint16_t now_ms, int64_t at);
+uint32_t sched_wait_ms(int64_t now, int64_t at);
 int64_t sched_stay_until(int64_t launch_now, int32_t cookie);
 bool sched_stay_open(const SchedEvent *events, int count, int64_t now, int64_t stay_until);
 SchedResult sched_schedule(const SchedEvent *events, int count, const SchedOps *ops);
