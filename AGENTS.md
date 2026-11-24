@@ -118,7 +118,7 @@ Required design:
 - The phone is a Samsung S26 with Android. The Pebble app on Android runs PebbleKit JS in a hidden WebView. Before changing phone code, read the PebbleKit JS guide (`using-pebblekit-js.md`).
 - Verified in Spool on the Samsung S26: a settings page as a data URI opens in the Pebble app. Clay has not been tested on this phone yet.
 - The emulator does not test the page inside the Pebble app: `pebble emu-app-config` opens it in the computer's browser.
-- The emulator cannot check vibration feel, shake thresholds, false taps from the motor, wakeups on the real watch, or `notify_if_missed` behaviour. In reports, mark all of these as "needs real-watch check".
+- The emulator cannot check vibration feel, shake thresholds, false taps from the motor, wakeups on the real watch, or `notify_if_missed` behaviour, including how the system notification looks with `notify_if_missed = true`. In reports, mark all of these as "needs real-watch check".
 
 ## Platform and configuration
 
