@@ -7,8 +7,9 @@
 typedef void (*TimersRingHandler)(void);
 typedef void (*TimersChangeHandler)(void);
 
-void timers_init(void);
+void timers_init(TimerConfig config);
 void timers_deinit(void);
+void timers_set_config(TimerConfig config);
 void timers_set_ring_handler(TimersRingHandler handler);
 void timers_set_change_handler(TimersChangeHandler handler);
 void timers_set_second_ticks(bool enabled);

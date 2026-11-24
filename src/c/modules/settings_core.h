@@ -1,0 +1,83 @@
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#define SETTINGS_VERSION 1
+#define SETTINGS_PRESET_COUNT 8
+#define SETTINGS_PRESET_MAX_MIN 1439
+
+typedef enum {
+  ALARM_PATTERN_SHORT,
+  ALARM_PATTERN_LONG,
+  ALARM_PATTERN_DOUBLE,
+  ALARM_PATTERN_ESCALATING,
+  ALARM_PATTERN_COUNT,
+} AlarmPattern;
+
+typedef enum {
+  WARN_PATTERN_SINGLE,
+  WARN_PATTERN_DOUBLE,
+  WARN_PATTERN_COUNT,
+} WarnPattern;
+
+typedef enum {
+  WARN_LEAD_OFF,
+  WARN_LEAD_30S,
+  WARN_LEAD_1MIN,
+  WARN_LEAD_2MIN,
+  WARN_LEAD_COUNT,
+} WarnLead;
+
+typedef enum {
+  RING_LIMIT_15S,
+  RING_LIMIT_30S,
+  RING_LIMIT_1MIN,
+  RING_LIMIT_UNTIL_DISMISSED,
+  RING_LIMIT_COUNT,
+} RingLimit;
+
+typedef struct {
+  uint8_t version;
+  uint8_t reserved;
+  uint8_t alarm_pattern;
+  uint8_t warn_pattern;
+  uint8_t warn_lead;
+  uint8_t ring_limit;
+  uint8_t quiet_vibe;
+  uint8_t shake_dismiss;
+  uint16_t presets_min[SETTINGS_PRESET_COUNT];
+  uint32_t last_custom_s;
+} Settings;
+
+// Fields the phone can set; presets are consecutive, so PRESET_0 + i addresses preset i.
+typedef enum {
+  SETTINGS_FIELD_ALARM_PATTERN,
+  SETTINGS_FIELD_WARN_PATTERN,
+  SETTINGS_FIELD_WARN_LEAD,
+  SETTINGS_FIELD_RING_LIMIT,
+  SETTINGS_FIELD_QUIET_VIBE,
+  SETTINGS_FIELD_SHAKE_DISMISS,
+  SETTINGS_FIELD_PRESET_0,
+  SETTINGS_FIELD_COUNT = SETTINGS_FIELD_PRESET_0 + SETTINGS_PRESET_COUNT,
+} SettingsField;
+
+typedef enum {
+  SETTINGS_VALUE_NUMBER,
+  SETTINGS_VALUE_TEXT,
+  SETTINGS_VALUE_OTHER,
+} SettingsValueKind;
+
+typedef struct {
+  SettingsValueKind kind;
+  int32_t number;
+  const char *text;
+} SettingsValue;
+
+void settings_defaults(Settings *s);
+void settings_restore(Settings *s, const void *blob, int len);
+bool settings_parse_number(const char *text, int32_t *out);
+bool settings_apply(Settings *s, SettingsField field, const SettingsValue *value);
+bool settings_set_last_custom(Settings *s, uint32_t seconds);
+int32_t settings_warn_lead_s(const Settings *s);
+int32_t settings_ring_limit_s(const Settings *s);

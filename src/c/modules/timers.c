@@ -4,7 +4,7 @@
 #include "storage.h"
 
 static Timer s_timers[TIMERS_MAX];
-static TimerConfig s_config = {.warn_lead_s = TIMER_DEFAULT_WARN_LEAD_S, .ring_limit_s = TIMER_DEFAULT_RING_LIMIT_S};
+static TimerConfig s_config;
 static AppTimer *s_event_timer;
 static TimersRingHandler s_ring_handler;
 static TimersChangeHandler s_change_handler;
@@ -117,7 +117,8 @@ static void prv_schedule_wakeup(void) {
           r.wakeup_id >= 0 ? (int)(r.wake_at - now) : 0, r.wakeup_id >= 0 ? (int)(r.event_at - now) : 0);
 }
 
-void timers_init(void) {
+void timers_init(TimerConfig config) {
+  s_config = config;
   storage_load_timers(s_timers, TIMERS_MAX);
   s_missed_alarm = storage_load_missed_alarm();
   APP_LOG(APP_LOG_LEVEL_INFO, "timers: previous wakeup id=%d, missed alarm=%d", (int)storage_load_wakeup_id(),
@@ -140,6 +141,13 @@ void timers_deinit(void) {
   storage_save_timers(s_timers, TIMERS_MAX);
   timers_log_state("exit");
   prv_schedule_wakeup();
+}
+
+void timers_set_config(TimerConfig config) {
+  s_config = config;
+  APP_LOG(APP_LOG_LEVEL_INFO, "timers: config warn_lead=%ds ring_limit=%ds", (int)config.warn_lead_s,
+          (int)config.ring_limit_s);
+  prv_engine_run();
 }
 
 void timers_set_ring_handler(TimersRingHandler handler) {

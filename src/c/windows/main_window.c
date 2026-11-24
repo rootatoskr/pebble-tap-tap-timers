@@ -1,6 +1,7 @@
 #include "main_window.h"
 
 #include "../modules/format.h"
+#include "../modules/settings.h"
 #include "../modules/timers.h"
 #include "editor_window.h"
 
@@ -10,7 +11,7 @@
 #define TOAST_H 32
 #define TOAST_MS 1500
 #define GUARD_MS 700
-#define PRESET_COUNT 8
+#define PRESET_COUNT SETTINGS_PRESET_COUNT
 #define ARROW_W 14
 #define ARROW_H 9
 #define ARROW_GAP 4
@@ -24,9 +25,6 @@ enum {
   SECTION_PRESETS,
   SECTION_COUNT,
 };
-
-// Defaults until the settings module delivers the presets from the phone.
-static const uint16_t s_presets_min[PRESET_COUNT] = {1, 3, 5, 10, 15, 25, 30, 60};
 
 // The "→" glyph exists in the system font but renders in a fixed blue, ignoring the text color,
 // so the arrow is a filled path drawn in the row's foreground color.
@@ -160,7 +158,7 @@ static void prv_draw_row(GContext *ctx, const Layer *cell, MenuIndex *index, voi
     return;
   }
   char title[12];
-  fmt_preset(title, sizeof(title), s_presets_min[index->row]);
+  fmt_preset(title, sizeof(title), settings_get()->presets_min[index->row]);
   menu_cell_basic_draw(ctx, cell, title, NULL, NULL);
 }
 
@@ -217,7 +215,7 @@ static void prv_select_click(MenuLayer *menu, MenuIndex *index, void *data) {
     APP_LOG(APP_LOG_LEVEL_DEBUG, "main: Custom needs a long Select");
     return;
   }
-  if (prv_start(s_presets_min[index->row] * 60) == EDITOR_START_FULL) {
+  if (prv_start(settings_get()->presets_min[index->row] * 60) == EDITOR_START_FULL) {
     prv_toast_show("Max 4 timers");
   }
 }
@@ -325,6 +323,10 @@ void main_window_push(void) {
     });
   }
   window_stack_push(s_window, true);
+}
+
+void main_window_reload(void) {
+  prv_refresh();
 }
 
 void main_window_deinit(void) {

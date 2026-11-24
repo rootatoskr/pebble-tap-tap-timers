@@ -1,0 +1,226 @@
+#include <string.h>
+
+#include "editor_core.h"
+#include "runner.h"
+#include "settings_core.h"
+#include "timer_core.h"
+
+static SettingsValue num(int32_t n) {
+  return (SettingsValue){.kind = SETTINGS_VALUE_NUMBER, .number = n};
+}
+
+static SettingsValue text(const char *t) {
+  return (SettingsValue){.kind = SETTINGS_VALUE_TEXT, .text = t};
+}
+
+static void test_settings_size(void) {
+  printf("  sizeof(Settings) = %u bytes (limit 256)\n", (unsigned)sizeof(Settings));
+  CHECK(sizeof(Settings) == 28);
+  CHECK(sizeof(Settings) <= 256);
+}
+
+static void test_settings_defaults(void) {
+  Settings s;
+  settings_defaults(&s);
+  CHECK(s.version == SETTINGS_VERSION);
+  CHECK(s.alarm_pattern == ALARM_PATTERN_DOUBLE);
+  CHECK(s.warn_pattern == WARN_PATTERN_SINGLE);
+  CHECK(s.warn_lead == WARN_LEAD_1MIN);
+  CHECK(s.ring_limit == RING_LIMIT_1MIN);
+  CHECK(s.quiet_vibe == 0);
+  CHECK(s.shake_dismiss == 1);
+  const uint16_t presets[] = {1, 3, 5, 10, 15, 25, 30, 60};
+  CHECK(memcmp(s.presets_min, presets, sizeof(presets)) == 0);
+  CHECK(s.last_custom_s == EDITOR_DEFAULT_S);
+}
+
+static void test_settings_apply_valid_number(void) {
+  Settings s;
+  settings_defaults(&s);
+  SettingsValue v = num(ALARM_PATTERN_ESCALATING);
+  CHECK(settings_apply(&s, SETTINGS_FIELD_ALARM_PATTERN, &v));
+  CHECK(s.alarm_pattern == ALARM_PATTERN_ESCALATING);
+  CHECK(!settings_apply(&s, SETTINGS_FIELD_ALARM_PATTERN, &v));
+  SettingsValue p = num(45);
+  CHECK(settings_apply(&s, SETTINGS_FIELD_PRESET_0 + 7, &p));
+  CHECK(s.presets_min[7] == 45);
+  CHECK(s.presets_min[6] == 30);
+}
+
+static void test_settings_apply_out_of_range_resets_field(void) {
+  Settings s;
+  settings_defaults(&s);
+  SettingsValue v = num(ALARM_PATTERN_SHORT);
+  settings_apply(&s, SETTINGS_FIELD_ALARM_PATTERN, &v);
+  SettingsValue bad = num(4);
+  CHECK(settings_apply(&s, SETTINGS_FIELD_ALARM_PATTERN, &bad));
+  CHECK(s.alarm_pattern == ALARM_PATTERN_DOUBLE);
+  SettingsValue p = num(20);
+  settings_apply(&s, SETTINGS_FIELD_PRESET_0 + 2, &p);
+  SettingsValue zero = num(0);
+  CHECK(settings_apply(&s, SETTINGS_FIELD_PRESET_0 + 2, &zero));
+  CHECK(s.presets_min[2] == 5);
+  SettingsValue big = num(1440);
+  settings_apply(&s, SETTINGS_FIELD_PRESET_0 + 2, &big);
+  CHECK(s.presets_min[2] == 5);
+  SettingsValue max = num(1439);
+  settings_apply(&s, SETTINGS_FIELD_PRESET_0 + 2, &max);
+  CHECK(s.presets_min[2] == 1439);
+  SettingsValue two = num(2);
+  settings_apply(&s, SETTINGS_FIELD_QUIET_VIBE, &two);
+  CHECK(s.quiet_vibe == 0);
+  SettingsValue neg = num(-1);
+  settings_apply(&s, SETTINGS_FIELD_SHAKE_DISMISS, &neg);
+  CHECK(s.shake_dismiss == 1);
+}
+
+static void test_settings_apply_text(void) {
+  Settings s;
+  settings_defaults(&s);
+  SettingsValue t = text("12");
+  CHECK(settings_apply(&s, SETTINGS_FIELD_PRESET_0, &t));
+  CHECK(s.presets_min[0] == 12);
+  SettingsValue junk = text("12a");
+  CHECK(settings_apply(&s, SETTINGS_FIELD_PRESET_0, &junk));
+  CHECK(s.presets_min[0] == 1);
+  SettingsValue lead = text("3");
+  settings_apply(&s, SETTINGS_FIELD_WARN_LEAD, &lead);
+  CHECK(s.warn_lead == WARN_LEAD_2MIN);
+}
+
+static void test_settings_apply_other_type_resets(void) {
+  Settings s;
+  settings_defaults(&s);
+  SettingsValue v = num(RING_LIMIT_15S);
+  settings_apply(&s, SETTINGS_FIELD_RING_LIMIT, &v);
+  SettingsValue other = {.kind = SETTINGS_VALUE_OTHER};
+  CHECK(settings_apply(&s, SETTINGS_FIELD_RING_LIMIT, &other));
+  CHECK(s.ring_limit == RING_LIMIT_1MIN);
+}
+
+static void test_settings_apply_unknown_field_ignored(void) {
+  Settings s;
+  settings_defaults(&s);
+  Settings before = s;
+  SettingsValue v = num(1);
+  CHECK(!settings_apply(&s, SETTINGS_FIELD_COUNT, &v));
+  CHECK(!settings_apply(&s, (SettingsField)-1, &v));
+  CHECK(memcmp(&s, &before, sizeof(s)) == 0);
+}
+
+static void test_settings_partial_message_keeps_other_fields(void) {
+  Settings s;
+  settings_defaults(&s);
+  SettingsValue a = num(ALARM_PATTERN_LONG);
+  settings_apply(&s, SETTINGS_FIELD_ALARM_PATTERN, &a);
+  Settings before = s;
+  SettingsValue p = num(7);
+  settings_apply(&s, SETTINGS_FIELD_PRESET_0 + 1, &p);
+  CHECK(s.presets_min[1] == 7);
+  CHECK(s.alarm_pattern == ALARM_PATTERN_LONG);
+  before.presets_min[1] = 7;
+  CHECK(memcmp(&s, &before, sizeof(s)) == 0);
+}
+
+static void test_settings_parse_number(void) {
+  int32_t v;
+  CHECK(settings_parse_number("0", &v) && v == 0);
+  CHECK(settings_parse_number("1439", &v) && v == 1439);
+  CHECK(settings_parse_number("-5", &v) && v == -5);
+  CHECK(!settings_parse_number("", &v));
+  CHECK(!settings_parse_number("-", &v));
+  CHECK(!settings_parse_number(" 5", &v));
+  CHECK(!settings_parse_number("5.0", &v));
+  CHECK(!settings_parse_number("1234567890", &v));
+  CHECK(!settings_parse_number(NULL, &v));
+}
+
+static void test_settings_restore_roundtrip(void) {
+  Settings s;
+  settings_defaults(&s);
+  s.alarm_pattern = ALARM_PATTERN_ESCALATING;
+  s.presets_min[3] = 90;
+  s.last_custom_s = 4321;
+  uint8_t blob[sizeof(Settings)];
+  memcpy(blob, &s, sizeof(s));
+  Settings r;
+  settings_restore(&r, blob, (int)sizeof(blob));
+  CHECK(memcmp(&r, &s, sizeof(s)) == 0);
+}
+
+static void test_settings_restore_bad_blob_is_defaults(void) {
+  Settings d;
+  settings_defaults(&d);
+  Settings r;
+  settings_restore(&r, NULL, 0);
+  CHECK(memcmp(&r, &d, sizeof(d)) == 0);
+  Settings s = d;
+  s.alarm_pattern = ALARM_PATTERN_LONG;
+  settings_restore(&r, &s, (int)sizeof(s) - 1);
+  CHECK(r.alarm_pattern == ALARM_PATTERN_DOUBLE);
+  s.version = 2;
+  settings_restore(&r, &s, (int)sizeof(s));
+  CHECK(r.alarm_pattern == ALARM_PATTERN_DOUBLE);
+}
+
+static void test_settings_restore_invalid_fields_fall_back(void) {
+  Settings s;
+  settings_defaults(&s);
+  s.alarm_pattern = 9;
+  s.warn_lead = WARN_LEAD_OFF;
+  s.presets_min[0] = 0;
+  s.presets_min[1] = 2000;
+  s.presets_min[2] = 7;
+  s.last_custom_s = EDITOR_MAX_S + 1;
+  Settings r;
+  settings_restore(&r, &s, (int)sizeof(s));
+  CHECK(r.alarm_pattern == ALARM_PATTERN_DOUBLE);
+  CHECK(r.warn_lead == WARN_LEAD_OFF);
+  CHECK(r.presets_min[0] == 1);
+  CHECK(r.presets_min[1] == 3);
+  CHECK(r.presets_min[2] == 7);
+  CHECK(r.last_custom_s == EDITOR_DEFAULT_S);
+}
+
+static void test_settings_last_custom(void) {
+  Settings s;
+  settings_defaults(&s);
+  CHECK(settings_set_last_custom(&s, 90));
+  CHECK(s.last_custom_s == 90);
+  CHECK(!settings_set_last_custom(&s, 90));
+  CHECK(!settings_set_last_custom(&s, 0));
+  CHECK(!settings_set_last_custom(&s, EDITOR_MAX_S + 1));
+  CHECK(s.last_custom_s == 90);
+}
+
+static void test_settings_to_seconds(void) {
+  Settings s;
+  settings_defaults(&s);
+  CHECK(settings_warn_lead_s(&s) == 60);
+  CHECK(settings_ring_limit_s(&s) == 60);
+  s.warn_lead = WARN_LEAD_OFF;
+  s.ring_limit = RING_LIMIT_UNTIL_DISMISSED;
+  CHECK(settings_warn_lead_s(&s) == 0);
+  CHECK(settings_ring_limit_s(&s) == TIMER_RING_UNTIL_DISMISSED);
+  s.warn_lead = WARN_LEAD_2MIN;
+  s.ring_limit = RING_LIMIT_15S;
+  CHECK(settings_warn_lead_s(&s) == 120);
+  CHECK(settings_ring_limit_s(&s) == 15);
+}
+
+void run_settings_core_tests(void) {
+  RUN(test_settings_size);
+  RUN(test_settings_defaults);
+  RUN(test_settings_apply_valid_number);
+  RUN(test_settings_apply_out_of_range_resets_field);
+  RUN(test_settings_apply_text);
+  RUN(test_settings_apply_other_type_resets);
+  RUN(test_settings_apply_unknown_field_ignored);
+  RUN(test_settings_partial_message_keeps_other_fields);
+  RUN(test_settings_parse_number);
+  RUN(test_settings_restore_roundtrip);
+  RUN(test_settings_restore_bad_blob_is_defaults);
+  RUN(test_settings_restore_invalid_fields_fall_back);
+  RUN(test_settings_last_custom);
+  RUN(test_settings_to_seconds);
+}

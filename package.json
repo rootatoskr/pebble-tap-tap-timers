@@ -20,7 +20,13 @@
       "configurable"
     ],
     "messageKeys": [
-      "dummy"
+      "ALARM_PATTERN",
+      "WARN_PATTERN",
+      "WARN_LEAD",
+      "RING_LIMIT",
+      "QUIET_VIBE",
+      "SHAKE_DISMISS",
+      "PRESETS[8]"
     ],
     "resources": {
       "media": [

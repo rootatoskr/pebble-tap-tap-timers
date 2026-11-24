@@ -1,8 +1,8 @@
 CFLAGS = -std=c99 -Wall -Wextra -Werror -pedantic -I../src/c/modules
 MODULES = ../src/c/modules
-SRC = $(MODULES)/schedule.c $(MODULES)/taps.c $(MODULES)/timer_core.c $(MODULES)/format.c $(MODULES)/editor_core.c
-HEADERS = $(MODULES)/schedule.h $(MODULES)/taps.h $(MODULES)/timer_core.h $(MODULES)/format.h $(MODULES)/editor_core.h
-TESTS = test_main.c test_schedule.c test_taps.c test_timer_core.c test_format.c test_editor_core.c
+SRC = $(MODULES)/schedule.c $(MODULES)/taps.c $(MODULES)/timer_core.c $(MODULES)/format.c $(MODULES)/editor_core.c $(MODULES)/settings_core.c
+HEADERS = $(MODULES)/schedule.h $(MODULES)/taps.h $(MODULES)/timer_core.h $(MODULES)/format.h $(MODULES)/editor_core.h $(MODULES)/settings_core.h
+TESTS = test_main.c test_schedule.c test_taps.c test_timer_core.c test_format.c test_editor_core.c test_settings_core.c
 
 .PHONY: test clean
 

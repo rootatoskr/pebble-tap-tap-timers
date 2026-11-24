@@ -1,6 +1,7 @@
 #include "editor_window.h"
 
 #include "../modules/editor_core.h"
+#include "../modules/settings.h"
 
 #define TOAST_H 32
 #define TOAST_MS 1500
@@ -18,8 +19,6 @@ static TextLayer *s_toast;
 static AppTimer *s_toast_timer;
 static Editor s_editor;
 static EditorStartHandler s_on_start;
-// Last custom time, kept in memory until the settings module stores it.
-static uint32_t s_last_seconds;
 
 static void prv_toast_hide(void *data) {
   s_toast_timer = NULL;
@@ -116,7 +115,7 @@ static void prv_select(ClickRecognizerRef recognizer, void *context) {
   if (result == EDITOR_START_GUARDED) {
     return;
   }
-  s_last_seconds = seconds;
+  settings_remember_custom(seconds);
   window_stack_remove(s_window, true);
 }
 
@@ -167,7 +166,7 @@ static void prv_window_unload(Window *window) {
 
 void editor_window_push(EditorStartHandler on_start) {
   s_on_start = on_start;
-  editor_init(&s_editor, s_last_seconds > 0 ? s_last_seconds : EDITOR_DEFAULT_S);
+  editor_init(&s_editor, settings_get()->last_custom_s);
   if (!s_window) {
     s_window = window_create();
     window_set_click_config_provider(s_window, prv_click_config);

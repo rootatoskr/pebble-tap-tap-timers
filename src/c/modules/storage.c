@@ -10,6 +10,20 @@ void storage_init(void) {
   }
 }
 
+void storage_load_settings(Settings *settings) {
+  Settings blob;
+  int len = persist_read_data(STORAGE_KEY_SETTINGS, &blob, sizeof(blob));
+  settings_restore(settings, len > 0 ? &blob : NULL, len);
+  APP_LOG(APP_LOG_LEVEL_INFO, "storage: settings blob read=%d bytes", len);
+}
+
+void storage_save_settings(const Settings *settings) {
+  int written = persist_write_data(STORAGE_KEY_SETTINGS, settings, sizeof(Settings));
+  if (written < 0) {
+    APP_LOG(APP_LOG_LEVEL_ERROR, "storage: settings write failed: %d", written);
+  }
+}
+
 void storage_load_timers(Timer *timers, int count) {
   uint8_t blob[sizeof(Timer) * TIMERS_MAX];
   int len = persist_read_data(STORAGE_KEY_TIMERS, blob, sizeof(blob));

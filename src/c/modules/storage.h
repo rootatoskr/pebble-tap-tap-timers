@@ -2,6 +2,7 @@
 
 #include <pebble.h>
 
+#include "settings_core.h"
 #include "timer_core.h"
 
 #define STORAGE_SCHEMA_VERSION 1
@@ -15,6 +16,8 @@ typedef enum {
 } StorageKey;
 
 void storage_init(void);
+void storage_load_settings(Settings *settings);
+void storage_save_settings(const Settings *settings);
 void storage_load_timers(Timer *timers, int count);
 void storage_save_timers(const Timer *timers, int count);
 int32_t storage_load_wakeup_id(void);
