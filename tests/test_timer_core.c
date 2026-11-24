@@ -233,6 +233,21 @@ static void test_restored_long_overdue_goes_to_overtime(void) {
   CHECK(!timers_core_vibrating(&t, 1));
 }
 
+static void test_restored_within_limit_rings_the_rest(void) {
+  Timer t = {0};
+  timer_start(&t, 300, T0, &CFG);
+  TimerTick tick = timers_core_tick(&t, 1, T0 + 340, &CFG);
+  CHECK(t.state == TIMER_RINGING);
+  CHECK(tick.ring_started_mask == 1);
+  CHECK(tick.overtime_mask == 0);
+  CHECK(timers_core_vibrating(&t, 1));
+  CHECK(timers_core_next_change(&t, 1, T0 + 340, &CFG) == T0 + 360);
+  timers_core_tick(&t, 1, T0 + 359, &CFG);
+  CHECK(t.state == TIMER_RINGING);
+  timers_core_tick(&t, 1, T0 + 360, &CFG);
+  CHECK(t.state == TIMER_OVERTIME);
+}
+
 static void test_next_change(void) {
   Timer timers[3] = {{0}, {0}, {0}};
   CHECK(timers_core_next_change(timers, 3, T0, &CFG) == -1);
@@ -335,6 +350,7 @@ void run_timer_core_tests(void) {
   RUN(test_extend_plus_1_and_plus_5);
   RUN(test_restart_uses_original_duration);
   RUN(test_restored_long_overdue_goes_to_overtime);
+  RUN(test_restored_within_limit_rings_the_rest);
   RUN(test_next_change);
   RUN(test_free_slot_and_mark_warned);
   RUN(test_to_sched);
