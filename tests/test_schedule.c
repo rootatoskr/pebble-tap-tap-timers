@@ -400,7 +400,22 @@ static void test_schedule_invalid_argument_twice_gives_up(void) {
   SchedEvent events[] = {ev(T0 + 600, 0, SCHED_EVENT_ALARM)};
   SchedResult r = sched_schedule(events, 1, &ops);
   CHECK(r.wakeup_id == SCHED_E_INVALID_ARGUMENT);
+  CHECK(r.skipped_alarm_mask == 1);
   CHECK(m.calls == 2);
+}
+
+static void test_schedule_alarm_without_slot_falls_through(void) {
+  Mock m;
+  mock_init(&m);
+  for (int i = 0; i < 8; i++) {
+    m.busy[m.busy_count++] = T0 + 30 + i * 30;
+  }
+  SchedOps ops = mock_ops(&m);
+  SchedEvent events[] = {ev(T0 + 100, 1, SCHED_EVENT_ALARM), ev(T0 + 900, 2, SCHED_EVENT_ALARM)};
+  SchedResult r = sched_schedule(events, 2, &ops);
+  CHECK(r.skipped_alarm_mask == (1u << 1));
+  CHECK(r.event_at == T0 + 900);
+  CHECK(r.wakeup_id >= 0);
 }
 
 static void test_schedule_out_of_resources_cancels_once(void) {
@@ -537,6 +552,7 @@ void run_schedule_tests(void) {
   RUN(test_schedule_warning_same_time_as_other_alarm);
   RUN(test_schedule_invalid_argument_refreshes_now);
   RUN(test_schedule_invalid_argument_twice_gives_up);
+  RUN(test_schedule_alarm_without_slot_falls_through);
   RUN(test_schedule_out_of_resources_cancels_once);
   RUN(test_schedule_out_of_resources_twice_fatal);
   RUN(test_schedule_internal_retry_once);

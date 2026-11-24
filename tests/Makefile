@@ -1,13 +1,15 @@
 CFLAGS = -std=c99 -Wall -Wextra -Werror -pedantic -I../src/c/modules
-SRC = ../src/c/modules/schedule.c ../src/c/modules/taps.c
-TESTS = test_main.c test_schedule.c test_taps.c
+MODULES = ../src/c/modules
+SRC = $(MODULES)/schedule.c $(MODULES)/taps.c $(MODULES)/timer_core.c
+HEADERS = $(MODULES)/schedule.h $(MODULES)/taps.h $(MODULES)/timer_core.h
+TESTS = test_main.c test_schedule.c test_taps.c test_timer_core.c
 
 .PHONY: test clean
 
 test: build/run_tests
 	./build/run_tests
 
-build/run_tests: $(TESTS) runner.h $(SRC) ../src/c/modules/schedule.h ../src/c/modules/taps.h
+build/run_tests: $(TESTS) runner.h $(SRC) $(HEADERS)
 	mkdir -p build
 	$(CC) $(CFLAGS) -o $@ $(TESTS) $(SRC)
 

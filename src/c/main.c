@@ -1,5 +1,8 @@
 #include <pebble.h>
 
+#include "modules/storage.h"
+#include "modules/timers.h"
+
 static Window *s_window;
 static TextLayer *s_text_layer;
 
@@ -37,6 +40,18 @@ static void prv_window_unload(Window *window) {
 }
 
 static void prv_init(void) {
+  AppLaunchReason reason = launch_reason();
+  APP_LOG(APP_LOG_LEVEL_INFO, "main: launch reason=%d", (int)reason);
+  if (reason == APP_LAUNCH_WAKEUP) {
+    WakeupId id;
+    int32_t cookie;
+    if (wakeup_get_launch_event(&id, &cookie)) {
+      APP_LOG(APP_LOG_LEVEL_INFO, "main: launched by wakeup id=%d cookie=%d", (int)id, (int)cookie);
+    }
+  }
+  storage_init();
+  timers_init();
+
   s_window = window_create();
   window_set_click_config_provider(s_window, prv_click_config_provider);
   window_set_window_handlers(s_window, (WindowHandlers) {
@@ -49,6 +64,7 @@ static void prv_init(void) {
 
 static void prv_deinit(void) {
   window_destroy(s_window);
+  timers_deinit();
 }
 
 int main(void) {

@@ -198,6 +198,8 @@ SchedResult sched_schedule(const SchedEvent *events, int count, const SchedOps *
     // The caller marks these timers as warned, so a launch for a later event does not fire a stale warning.
     if (ev->kind == SCHED_EVENT_WARNING) {
       res.skipped_warning_mask |= (uint8_t)(1u << ev->timer);
+    } else {
+      res.skipped_alarm_mask |= (uint8_t)(1u << ev->timer);
     }
   }
   res.wakeup_id = c.last_result;
