@@ -17,6 +17,7 @@ Talk to the user in Ukrainian. Code, comments, variable names, UI strings, the s
 - In reports, separate what was verified (with evidence: test output, build output, a screenshot, a verbatim quote from the docs with its URL) from what was not. Never write "verified", "verbatim" or "working" without evidence.
 - Do not install or update packages or tools (pebble-tool, SDKs, `pebble package install`, npm) without permission. The user pins the pebble-tool version.
 - Do not use `pebble new-project --ai`: this file already provides the agent instructions.
+- Run every emulator command yourself (`pebble install --emulator`, `pebble logs`, `emu-*`, `screenshot`, `emu-app-config`). Ask the user only for actions you physically cannot do: clicks in a browser, checks on the real watch or phone. Then start everything needed in the background, tell the user briefly what to press, wait for their "done", and read the logs yourself.
 
 ## Goal and scope
 
