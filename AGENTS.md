@@ -65,18 +65,19 @@ Layout follows the Modular App Architecture guide: wscript compiles every `.c` u
 
 ### Watch (`src/c/`)
 
-- `main.c` – entry point: launch reason, state restore, cancelling own wakeups, initialising modules and windows.
-- `modules/schedule.c` – pure event scheduling core, without `pebble.h`. Compiled both by the SDK build and by the host compiler for tests.
-- `modules/timers.c` – timer state and transitions (idle / running / paused / ringing / overtime).
-- `modules/storage.c` – persistent storage, schema number, migrations.
-- `modules/settings.c` – settings and presets, receiving them from the phone.
-- `modules/vibes.c` – vibration patterns, Quiet Time, tap ignore windows.
-- `windows/main_window.c`, `windows/editor_window.c`, `windows/alarm_window.c`.
+- `main.c` – entry point: logs the launch reason and initialises and deinitialises modules and windows. `APP_LAUNCH_WAKEUP` is only logged for now (with its WakeupId and cookie); staying open or exiting after a wakeup launch comes with the wakeup step.
+- Pure modules without `pebble.h`, compiled both by the SDK build and by the host compiler for the tests in `tests/`:
+  - `modules/schedule.c` – event scheduling core: collecting alarm and warning events, merging within a minute, choosing a wakeup slot, handling -3 / -4 / -7 / -8;
+  - `modules/taps.c` – shake-to-dismiss logic: ignore window during and after vibration, half-open 700 ms window for the second tap;
+  - `modules/timer_core.c` – timer struct (16 bytes), state transitions (idle / running / paused / ringing / overtime), warned flag, ring queue, ring limit with a 30 min cap for "until dismissed", restore validation.
+- `modules/timers.c` – the Pebble side of the timers: holds the 4 timers, the event engine (one `app_timer` for the next state change, a tick check against absolute time, `wakeup_service_subscribe` as a safety net), cancelling own wakeups on launch, scheduling the nearest wakeup on exit, the missed-alarm flag.
+- `modules/storage.c` – persistent storage. Keys: 1 `SCHEMA` (int, current version 1), 2 `SETTINGS` (settings blob, not written yet), 3 `TIMERS` (4 × 16-byte timers, 64 bytes), 4 `WAKEUP_ID` (int, -1 when none), 5 `MISSED_ALARM` (bool, set when scheduling a wakeup for a pending alarm failed; cleared after the main screen shows it).
+- Planned, not written yet: `modules/settings.c` (settings and presets from the phone), `modules/vibes.c` (vibration patterns, Quiet Time, backlight), `windows/main_window.c`, `windows/editor_window.c`, `windows/alarm_window.c`.
 
 ### Phone (`src/pkjs/`)
 
 - `index.js` – PebbleKit JS events, opening the settings page, sending settings to the watch.
-- Settings page: either Clay (`@rebble/clay`, the officially recommended way, `src/pkjs/config.js`) or a custom data-URI page as in Spool. The user decides; do not install the package before the decision.
+- Settings page: a custom data-URI page as in Spool, without dependencies (decided). Clay is not used and must not be installed.
 
 ### Settings on the watch
 
