@@ -57,5 +57,6 @@ bool timers_core_vibrating(const Timer *timers, int count);
 int timers_core_free_slot(const Timer *timers, int count);
 void timers_core_to_sched(const Timer *timers, int count, SchedTimer *out);
 void timers_core_mark_warned(Timer *timers, int count, uint8_t mask);
+bool timers_core_apply_lead(Timer *timers, int count, int64_t now, const TimerConfig *cfg);
 void timers_core_restore(Timer *timers, int count, const void *blob, int len);
 const char *timer_state_name(uint8_t state);

@@ -74,10 +74,20 @@ typedef struct {
   const char *text;
 } SettingsValue;
 
+typedef enum {
+  SETTINGS_APPLY_UNCHANGED,
+  SETTINGS_APPLY_CHANGED,
+  SETTINGS_APPLY_OUT_OF_RANGE,
+  SETTINGS_APPLY_NOT_A_NUMBER,
+  SETTINGS_APPLY_WRONG_TYPE,
+  SETTINGS_APPLY_UNKNOWN_FIELD,
+} SettingsApplyResult;
+
 void settings_defaults(Settings *s);
 void settings_restore(Settings *s, const void *blob, int len);
 bool settings_parse_number(const char *text, int32_t *out);
-bool settings_apply(Settings *s, SettingsField field, const SettingsValue *value);
+SettingsApplyResult settings_apply(Settings *s, SettingsField field, const SettingsValue *value);
+const char *settings_apply_result_name(SettingsApplyResult result);
 bool settings_set_last_custom(Settings *s, uint32_t seconds);
 int32_t settings_warn_lead_s(const Settings *s);
 int32_t settings_ring_limit_s(const Settings *s);

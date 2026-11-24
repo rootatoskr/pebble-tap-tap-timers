@@ -72,10 +72,15 @@ static void prv_inbox_received(DictionaryIterator *iter, void *context) {
       continue;
     }
     SettingsValue value = prv_value(t);
-    bool field_changed = settings_apply(&s_settings, field, &value);
-    APP_LOG(APP_LOG_LEVEL_INFO, "settings: key=%d field=%d type=%d len=%d changed=%d", (int)t->key, field,
-            (int)t->type, (int)t->length, field_changed);
-    changed |= field_changed;
+    SettingsApplyResult result = settings_apply(&s_settings, field, &value);
+    if (result == SETTINGS_APPLY_CHANGED || result == SETTINGS_APPLY_UNCHANGED) {
+      APP_LOG(APP_LOG_LEVEL_INFO, "settings: key=%d field=%d %s", (int)t->key, field,
+              settings_apply_result_name(result));
+    } else {
+      APP_LOG(APP_LOG_LEVEL_WARNING, "settings: key=%d ignored: %s (type=%d len=%d)", (int)t->key,
+              settings_apply_result_name(result), (int)t->type, (int)t->length);
+    }
+    changed |= result == SETTINGS_APPLY_CHANGED;
   }
   if (!changed) {
     return;

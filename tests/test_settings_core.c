@@ -38,64 +38,71 @@ static void test_settings_apply_valid_number(void) {
   Settings s;
   settings_defaults(&s);
   SettingsValue v = num(ALARM_PATTERN_ESCALATING);
-  CHECK(settings_apply(&s, SETTINGS_FIELD_ALARM_PATTERN, &v));
+  CHECK(settings_apply(&s, SETTINGS_FIELD_ALARM_PATTERN, &v) == SETTINGS_APPLY_CHANGED);
   CHECK(s.alarm_pattern == ALARM_PATTERN_ESCALATING);
-  CHECK(!settings_apply(&s, SETTINGS_FIELD_ALARM_PATTERN, &v));
+  CHECK(settings_apply(&s, SETTINGS_FIELD_ALARM_PATTERN, &v) == SETTINGS_APPLY_UNCHANGED);
   SettingsValue p = num(45);
-  CHECK(settings_apply(&s, SETTINGS_FIELD_PRESET_0 + 7, &p));
+  CHECK(settings_apply(&s, SETTINGS_FIELD_PRESET_0 + 7, &p) == SETTINGS_APPLY_CHANGED);
   CHECK(s.presets_min[7] == 45);
   CHECK(s.presets_min[6] == 30);
 }
 
-static void test_settings_apply_out_of_range_resets_field(void) {
+static void test_settings_apply_out_of_range_keeps_current(void) {
   Settings s;
   settings_defaults(&s);
   SettingsValue v = num(ALARM_PATTERN_SHORT);
   settings_apply(&s, SETTINGS_FIELD_ALARM_PATTERN, &v);
   SettingsValue bad = num(4);
-  CHECK(settings_apply(&s, SETTINGS_FIELD_ALARM_PATTERN, &bad));
-  CHECK(s.alarm_pattern == ALARM_PATTERN_DOUBLE);
+  CHECK(settings_apply(&s, SETTINGS_FIELD_ALARM_PATTERN, &bad) == SETTINGS_APPLY_OUT_OF_RANGE);
+  CHECK(s.alarm_pattern == ALARM_PATTERN_SHORT);
   SettingsValue p = num(20);
   settings_apply(&s, SETTINGS_FIELD_PRESET_0 + 2, &p);
   SettingsValue zero = num(0);
-  CHECK(settings_apply(&s, SETTINGS_FIELD_PRESET_0 + 2, &zero));
-  CHECK(s.presets_min[2] == 5);
+  CHECK(settings_apply(&s, SETTINGS_FIELD_PRESET_0 + 2, &zero) == SETTINGS_APPLY_OUT_OF_RANGE);
+  CHECK(s.presets_min[2] == 20);
   SettingsValue big = num(1440);
-  settings_apply(&s, SETTINGS_FIELD_PRESET_0 + 2, &big);
-  CHECK(s.presets_min[2] == 5);
+  CHECK(settings_apply(&s, SETTINGS_FIELD_PRESET_0 + 2, &big) == SETTINGS_APPLY_OUT_OF_RANGE);
+  CHECK(s.presets_min[2] == 20);
   SettingsValue max = num(1439);
-  settings_apply(&s, SETTINGS_FIELD_PRESET_0 + 2, &max);
+  CHECK(settings_apply(&s, SETTINGS_FIELD_PRESET_0 + 2, &max) == SETTINGS_APPLY_CHANGED);
   CHECK(s.presets_min[2] == 1439);
+  SettingsValue on = num(1);
+  settings_apply(&s, SETTINGS_FIELD_QUIET_VIBE, &on);
   SettingsValue two = num(2);
-  settings_apply(&s, SETTINGS_FIELD_QUIET_VIBE, &two);
-  CHECK(s.quiet_vibe == 0);
+  CHECK(settings_apply(&s, SETTINGS_FIELD_QUIET_VIBE, &two) == SETTINGS_APPLY_OUT_OF_RANGE);
+  CHECK(s.quiet_vibe == 1);
+  SettingsValue off = num(0);
+  settings_apply(&s, SETTINGS_FIELD_SHAKE_DISMISS, &off);
   SettingsValue neg = num(-1);
-  settings_apply(&s, SETTINGS_FIELD_SHAKE_DISMISS, &neg);
-  CHECK(s.shake_dismiss == 1);
+  CHECK(settings_apply(&s, SETTINGS_FIELD_SHAKE_DISMISS, &neg) == SETTINGS_APPLY_OUT_OF_RANGE);
+  CHECK(s.shake_dismiss == 0);
 }
 
 static void test_settings_apply_text(void) {
   Settings s;
   settings_defaults(&s);
   SettingsValue t = text("12");
-  CHECK(settings_apply(&s, SETTINGS_FIELD_PRESET_0, &t));
+  CHECK(settings_apply(&s, SETTINGS_FIELD_PRESET_0, &t) == SETTINGS_APPLY_CHANGED);
   CHECK(s.presets_min[0] == 12);
   SettingsValue junk = text("12a");
-  CHECK(settings_apply(&s, SETTINGS_FIELD_PRESET_0, &junk));
-  CHECK(s.presets_min[0] == 1);
+  CHECK(settings_apply(&s, SETTINGS_FIELD_PRESET_0, &junk) == SETTINGS_APPLY_NOT_A_NUMBER);
+  CHECK(s.presets_min[0] == 12);
   SettingsValue lead = text("3");
   settings_apply(&s, SETTINGS_FIELD_WARN_LEAD, &lead);
   CHECK(s.warn_lead == WARN_LEAD_2MIN);
+  SettingsValue far = text("9");
+  CHECK(settings_apply(&s, SETTINGS_FIELD_WARN_LEAD, &far) == SETTINGS_APPLY_OUT_OF_RANGE);
+  CHECK(s.warn_lead == WARN_LEAD_2MIN);
 }
 
-static void test_settings_apply_other_type_resets(void) {
+static void test_settings_apply_other_type_keeps_current(void) {
   Settings s;
   settings_defaults(&s);
   SettingsValue v = num(RING_LIMIT_15S);
   settings_apply(&s, SETTINGS_FIELD_RING_LIMIT, &v);
   SettingsValue other = {.kind = SETTINGS_VALUE_OTHER};
-  CHECK(settings_apply(&s, SETTINGS_FIELD_RING_LIMIT, &other));
-  CHECK(s.ring_limit == RING_LIMIT_1MIN);
+  CHECK(settings_apply(&s, SETTINGS_FIELD_RING_LIMIT, &other) == SETTINGS_APPLY_WRONG_TYPE);
+  CHECK(s.ring_limit == RING_LIMIT_15S);
 }
 
 static void test_settings_apply_unknown_field_ignored(void) {
@@ -103,9 +110,15 @@ static void test_settings_apply_unknown_field_ignored(void) {
   settings_defaults(&s);
   Settings before = s;
   SettingsValue v = num(1);
-  CHECK(!settings_apply(&s, SETTINGS_FIELD_COUNT, &v));
-  CHECK(!settings_apply(&s, (SettingsField)-1, &v));
+  CHECK(settings_apply(&s, SETTINGS_FIELD_COUNT, &v) == SETTINGS_APPLY_UNKNOWN_FIELD);
+  CHECK(settings_apply(&s, (SettingsField)-1, &v) == SETTINGS_APPLY_UNKNOWN_FIELD);
   CHECK(memcmp(&s, &before, sizeof(s)) == 0);
+}
+
+static void test_settings_apply_result_names(void) {
+  CHECK(strcmp(settings_apply_result_name(SETTINGS_APPLY_OUT_OF_RANGE), "out of range") == 0);
+  CHECK(strcmp(settings_apply_result_name(SETTINGS_APPLY_NOT_A_NUMBER), "not a number") == 0);
+  CHECK(strcmp(settings_apply_result_name(SETTINGS_APPLY_WRONG_TYPE), "wrong type") == 0);
 }
 
 static void test_settings_partial_message_keeps_other_fields(void) {
@@ -212,10 +225,11 @@ void run_settings_core_tests(void) {
   RUN(test_settings_size);
   RUN(test_settings_defaults);
   RUN(test_settings_apply_valid_number);
-  RUN(test_settings_apply_out_of_range_resets_field);
+  RUN(test_settings_apply_out_of_range_keeps_current);
   RUN(test_settings_apply_text);
-  RUN(test_settings_apply_other_type_resets);
+  RUN(test_settings_apply_other_type_keeps_current);
   RUN(test_settings_apply_unknown_field_ignored);
+  RUN(test_settings_apply_result_names);
   RUN(test_settings_partial_message_keeps_other_fields);
   RUN(test_settings_parse_number);
   RUN(test_settings_restore_roundtrip);

@@ -145,6 +145,10 @@ void timers_deinit(void) {
 
 void timers_set_config(TimerConfig config) {
   s_config = config;
+  if (timers_core_apply_lead(s_timers, TIMERS_MAX, time(NULL), &s_config)) {
+    storage_save_timers(s_timers, TIMERS_MAX);
+    timers_log_state("new lead");
+  }
   APP_LOG(APP_LOG_LEVEL_INFO, "timers: config warn_lead=%ds ring_limit=%ds", (int)config.warn_lead_s,
           (int)config.ring_limit_s);
   prv_engine_run();

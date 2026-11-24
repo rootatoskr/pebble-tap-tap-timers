@@ -309,6 +309,29 @@ static void test_free_slot_and_mark_warned(void) {
   CHECK(timers[2].flags & TIMER_FLAG_WARNED);
 }
 
+static void test_new_lead_marks_inside_timers_silently(void) {
+  TimerConfig short_lead = {.warn_lead_s = 30, .ring_limit_s = 60};
+  TimerConfig long_lead = {.warn_lead_s = 120, .ring_limit_s = 60};
+  Timer timers[4] = {{0}, {0}, {0}, {0}};
+  timer_start(&timers[0], 100, T0, &short_lead);
+  timer_start(&timers[1], 120, T0, &short_lead);
+  timer_start(&timers[2], 121, T0, &short_lead);
+  timer_start(&timers[3], 100, T0, &short_lead);
+  timer_toggle_pause(&timers[3], T0, &short_lead);
+  CHECK(timers_core_apply_lead(timers, 4, T0, &long_lead));
+  CHECK(timers[0].flags & TIMER_FLAG_WARNED);
+  CHECK(timers[1].flags & TIMER_FLAG_WARNED);
+  CHECK(!(timers[2].flags & TIMER_FLAG_WARNED));
+  CHECK(!(timers[3].flags & TIMER_FLAG_WARNED));
+  CHECK(!timers_core_apply_lead(timers, 4, T0, &long_lead));
+  TimerTick tick = timers_core_tick(timers, 4, T0, &long_lead);
+  CHECK(tick.warn_mask == 0);
+  TimerTick later = timers_core_tick(timers, 4, T0 + 1, &long_lead);
+  CHECK(later.warn_mask == (1u << 2));
+  TimerConfig off = {.warn_lead_s = 0, .ring_limit_s = 60};
+  CHECK(!timers_core_apply_lead(timers, 4, T0, &off));
+}
+
 static void test_to_sched(void) {
   Timer timers[2] = {{0}, {0}};
   timer_start(&timers[0], 600, T0, &CFG);
@@ -388,6 +411,7 @@ void run_timer_core_tests(void) {
   RUN(test_display_order_ties_by_index);
   RUN(test_next_change);
   RUN(test_free_slot_and_mark_warned);
+  RUN(test_new_lead_marks_inside_timers_silently);
   RUN(test_to_sched);
   RUN(test_restore_roundtrip);
   RUN(test_restore_wrong_length_is_idle);

@@ -227,6 +227,27 @@ void timers_core_mark_warned(Timer *timers, int count, uint8_t mask) {
   }
 }
 
+// After a new warning lead, a running timer already inside it is marked warned silently, the same
+// rule as at start; otherwise the next tick would fire a warning right after saving the settings.
+// Paused timers need nothing here: resuming recomputes the flag.
+bool timers_core_apply_lead(Timer *timers, int count, int64_t now, const TimerConfig *cfg) {
+  bool changed = false;
+  if (cfg->warn_lead_s <= 0) {
+    return false;
+  }
+  for (int i = 0; i < count; i++) {
+    Timer *t = &timers[i];
+    if (t->state != TIMER_RUNNING || (t->flags & TIMER_FLAG_WARNED)) {
+      continue;
+    }
+    if ((int64_t)t->end_at - now <= cfg->warn_lead_s) {
+      t->flags |= TIMER_FLAG_WARNED;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 static bool timer_valid(const Timer *t) {
   switch (t->state) {
     case TIMER_RUNNING:

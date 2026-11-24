@@ -20,27 +20,6 @@ void settings_defaults(Settings *s) {
   memcpy(s->presets_min, s_default_presets, sizeof(s_default_presets));
 }
 
-static int32_t field_default(SettingsField field) {
-  Settings d;
-  settings_defaults(&d);
-  switch (field) {
-    case SETTINGS_FIELD_ALARM_PATTERN:
-      return d.alarm_pattern;
-    case SETTINGS_FIELD_WARN_PATTERN:
-      return d.warn_pattern;
-    case SETTINGS_FIELD_WARN_LEAD:
-      return d.warn_lead;
-    case SETTINGS_FIELD_RING_LIMIT:
-      return d.ring_limit;
-    case SETTINGS_FIELD_QUIET_VIBE:
-      return d.quiet_vibe;
-    case SETTINGS_FIELD_SHAKE_DISMISS:
-      return d.shake_dismiss;
-    default:
-      return d.presets_min[field - SETTINGS_FIELD_PRESET_0];
-  }
-}
-
 static bool field_valid(SettingsField field, int32_t v) {
   switch (field) {
     case SETTINGS_FIELD_ALARM_PATTERN:
@@ -153,27 +132,47 @@ bool settings_parse_number(const char *text, int32_t *out) {
   return true;
 }
 
-bool settings_apply(Settings *s, SettingsField field, const SettingsValue *value) {
+// An invalid value from the phone is ignored and the field keeps its current value; defaults only
+// replace fields of a stored blob that fail validation on launch (settings_restore).
+SettingsApplyResult settings_apply(Settings *s, SettingsField field, const SettingsValue *value) {
   if ((unsigned)field >= SETTINGS_FIELD_COUNT) {
-    return false;
+    return SETTINGS_APPLY_UNKNOWN_FIELD;
   }
   int32_t v = 0;
-  bool ok = false;
   if (value->kind == SETTINGS_VALUE_NUMBER) {
     v = value->number;
-    ok = true;
   } else if (value->kind == SETTINGS_VALUE_TEXT) {
-    ok = settings_parse_number(value->text, &v);
+    if (!settings_parse_number(value->text, &v)) {
+      return SETTINGS_APPLY_NOT_A_NUMBER;
+    }
+  } else {
+    return SETTINGS_APPLY_WRONG_TYPE;
   }
-  // An invalid value resets the field to its default rather than keeping a possibly stale one.
-  if (!ok || !field_valid(field, v)) {
-    v = field_default(field);
+  if (!field_valid(field, v)) {
+    return SETTINGS_APPLY_OUT_OF_RANGE;
   }
   if (field_get(s, field) == v) {
-    return false;
+    return SETTINGS_APPLY_UNCHANGED;
   }
   field_set(s, field, v);
-  return true;
+  return SETTINGS_APPLY_CHANGED;
+}
+
+const char *settings_apply_result_name(SettingsApplyResult result) {
+  switch (result) {
+    case SETTINGS_APPLY_UNCHANGED:
+      return "unchanged";
+    case SETTINGS_APPLY_CHANGED:
+      return "changed";
+    case SETTINGS_APPLY_OUT_OF_RANGE:
+      return "out of range";
+    case SETTINGS_APPLY_NOT_A_NUMBER:
+      return "not a number";
+    case SETTINGS_APPLY_WRONG_TYPE:
+      return "wrong type";
+    default:
+      return "unknown field";
+  }
 }
 
 bool settings_set_last_custom(Settings *s, uint32_t seconds) {
