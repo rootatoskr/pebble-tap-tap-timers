@@ -9,11 +9,5 @@ node_modules/
 # Store materials and .pbw
 screenshots/
 
-# Temporary skeleton
-.tmp-skeleton/
-
 # OS
 .DS_Store
-
-# Local, managed by the user
-.cursor/
