@@ -58,7 +58,8 @@ var STYLE = [
   'label{display:block;margin:12px 0 4px;color:var(--muted);font-size:14px}',
   'select,input[type=number]{display:block;width:100%;box-sizing:border-box;padding:10px;',
   'font:inherit;color:inherit;background:transparent;border:1px solid var(--border);border-radius:8px}',
-  'input.bad{border-color:var(--danger)}',
+  // The browser's focus outline hid the red border of a wrong preset while the field was being edited.
+  'input.bad,input.bad:focus{border-color:var(--danger);outline:2px solid var(--danger)}',
   '.choice{display:flex;align-items:center;gap:8px;margin:12px 0;color:var(--fg);font-size:16px}',
   '.choice input{width:20px;height:20px;margin:0}',
   '.presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
@@ -82,8 +83,7 @@ var STRINGS = {
   presets: 'Presets, minutes',
   presetHint: 'Whole minutes from {0} to {1}.',
   presetBad: 'Preset {0}: enter whole minutes from {1} to {2}.',
-  notLoaded: 'Watch settings not loaded yet. Open Tap Tap Timers on the watch and reopen this ' +
-    'page to see its current settings, or tap Save again to send the values shown here.',
+  notLoaded: 'Watch settings not loaded yet. Save again to overwrite them with these values.',
   save: 'Save'
 };
 
