@@ -47,7 +47,7 @@ typedef struct {
   int32_t wakeup_id;
   int64_t wake_at;
   int64_t event_at;
-  uint8_t skipped_warning_mask;
+  uint8_t skipped_warning_mask;  // bit i: the warning of timer i got no slot
 } SchedResult;
 
 int sched_collect(const SchedTimer *timers, int count, int32_t warn_lead_s, int64_t now, SchedEvent *out);

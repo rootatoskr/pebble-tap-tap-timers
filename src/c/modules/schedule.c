@@ -112,6 +112,8 @@ static int32_t attempt(Ctx *c, int64_t at, int32_t cookie) {
 }
 
 static StepResult step(Ctx *c, const SchedEvent *ev, int64_t at) {
+  // The cookie is how many seconds the wakeup precedes its event (negative for a late slot).
+  // After an early wakeup the app stays open for that long instead of exiting and rescheduling.
   int32_t r = attempt(c, at, (int32_t)(ev->at - at));
   if (r >= 0) {
     c->wake_at = at;
@@ -136,6 +138,8 @@ static TryOutcome try_event(Ctx *c, const SchedEvent *ev) {
   int64_t target = is_alarm ? ev->at - SCHED_ALARM_EARLY_S : ev->at;
   for (;;) {
     int64_t min_at = c->now + SCHED_MIN_LEAD_S;
+    // A warning after its moment is useless and would only delay the alarm's slot, so warnings
+    // never take a late slot: they are skipped instead.
     if (!is_alarm && min_at > ev->at) {
       return TRY_NO_SLOT;
     }
@@ -191,6 +195,7 @@ SchedResult sched_schedule(const SchedEvent *events, int count, const SchedOps *
       res.wakeup_id = c.last_result;
       return res;
     }
+    // The caller marks these timers as warned, so a launch for a later event does not fire a stale warning.
     if (ev->kind == SCHED_EVENT_WARNING) {
       res.skipped_warning_mask |= (uint8_t)(1u << ev->timer);
     }

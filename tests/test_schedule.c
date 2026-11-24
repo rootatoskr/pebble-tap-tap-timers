@@ -158,6 +158,17 @@ static void test_delay_ms_exact(void) {
   CHECK(sched_delay_ms(T0, 0, T0 - 10) == 0);
 }
 
+static void test_stay_open_merge_window_59_60_61(void) {
+  SchedEvent e59[] = {ev(T0 + 59, 0, SCHED_EVENT_ALARM)};
+  SchedEvent e60[] = {ev(T0 + 60, 0, SCHED_EVENT_ALARM)};
+  SchedEvent e61[] = {ev(T0 + 61, 0, SCHED_EVENT_ALARM)};
+  CHECK(sched_stay_open(e59, 1, T0, T0));
+  CHECK(sched_stay_open(e60, 1, T0, T0));
+  CHECK(!sched_stay_open(e61, 1, T0, T0));
+  CHECK(sched_stay_open(e61, 1, T0, T0 + 61));
+  CHECK(!sched_stay_open(e59, 1, T0 + 59, T0));
+}
+
 static void test_schedule_no_events(void) {
   Mock m;
   mock_init(&m);
@@ -511,6 +522,7 @@ void run_schedule_tests(void) {
   RUN(test_collect_four_timers_sorted);
   RUN(test_next_and_due_prefix);
   RUN(test_delay_ms_exact);
+  RUN(test_stay_open_merge_window_59_60_61);
   RUN(test_schedule_no_events);
   RUN(test_schedule_alarm_10s_early);
   RUN(test_schedule_warning_no_shift);
