@@ -88,6 +88,7 @@ void settings_restore(Settings *s, const void *blob, int len);
 bool settings_parse_number(const char *text, int32_t *out);
 SettingsApplyResult settings_apply(Settings *s, SettingsField field, const SettingsValue *value);
 const char *settings_apply_result_name(SettingsApplyResult result);
+int32_t settings_field_value(const Settings *s, SettingsField field);
 bool settings_set_last_custom(Settings *s, uint32_t seconds);
 int32_t settings_warn_lead_s(const Settings *s);
 int32_t settings_ring_limit_s(const Settings *s);

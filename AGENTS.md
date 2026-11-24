@@ -75,15 +75,17 @@ Layout follows the Modular App Architecture guide: wscript compiles every `.c` u
   - `modules/settings_core.c` – the `Settings` struct (28 bytes: version, reserved, alarm_pattern, warn_pattern, warn_lead, ring_limit, quiet_vibe, shake_dismiss, presets_min[8], last_custom_s), defaults, restore with per-field validation (another size or version gives defaults), applying one received value: int or numeric string; an out-of-range, non-numeric or other-type value is ignored and the field keeps its current value (the reason is logged); a key that is not in the message keeps its value. Defaults only replace fields of the stored blob that fail validation on launch. Maps warn_lead and ring_limit to seconds for the engine.
 - `modules/timers.c` – the Pebble side of the timers: holds the 4 timers, the event engine (one `app_timer` for the next state change, a tick check against absolute time, `wakeup_service_subscribe` as a safety net), cancelling own wakeups on launch, scheduling the nearest wakeup on exit, the missed-alarm flag. The event timer uses only `time(NULL)`: it waits `(at - now - 1) * 1000` ms (`sched_wait_ms`), then re-arms every 100 ms until `time(NULL) >= at`, so an event fires at most ~100 ms late. `time_ms()` is not used, because in the emulator its milliseconds were measured ~450 ms out of phase with its seconds. Ticks every minute; a window switches it to every second while it shows a running countdown, and gets a change callback after every engine run to redraw.
 - `modules/storage.c` – persistent storage. Keys: 1 `SCHEMA` (int, current version 1), 2 `SETTINGS` (28-byte `Settings` blob, written after every message that changes something and when the last custom time changes), 3 `TIMERS` (4 × 16-byte timers, 64 bytes), 4 `WAKEUP_ID` (int, -1 when none), 5 `MISSED_ALARM` (bool, set when scheduling a wakeup for a pending alarm failed; cleared after the main screen shows it).
-- `modules/settings.c` – the Pebble side of settings: loads them on launch, opens AppMessage with an inbox sized by `dict_calc_buffer_size` for 14 values of up to 8 bytes (211 bytes), maps `MESSAGE_KEY_*` to fields (`PRESETS[8]` is a key range), reads int8/16/32, uint8/16/32 and C strings, saves and calls the change callback.
+- `modules/settings.c` – the Pebble side of settings: loads them on launch, opens AppMessage with an inbox sized by `dict_calc_buffer_size` for 15 tuples of up to 8 bytes (all 14 fields plus `REQUEST_SETTINGS`, 226 bytes) and an outbox for 14 int32 values (155 bytes), maps `MESSAGE_KEY_*` to fields (`PRESETS[8]` is a key range), reads int8/16/32, uint8/16/32 and C strings, saves and calls the change callback. The watch is the source of truth: it answers `REQUEST_SETTINGS` and every settings message with all 14 fields as int32.
 - `windows/main_window.c` – StatusBarLayer with the clock and a MenuLayer with two sections: active timers (remaining time and end time) and the 8 presets plus "Custom". Starts, pauses, resumes and resets timers; refuses a fifth timer with a "Max 4 timers" toast; shows "Alarm may have been missed" from the missed-alarm flag; sets `APP_EXIT_ACTION_PERFORMED_SUCCESSFULLY` when it unloads. The 700 ms double-press guard is an `app_timer` (not `time_ms()`, whose seconds and milliseconds were out of step in the emulator); while it runs, a pause toggle is ignored too. Presets come from the settings. A long Select on "Custom" opens the editor and passes it the shared start function, so the editor goes through the same guard and 4-timer limit. If the window is covered when a timer starts, the cursor moves to it on the next appear.
 - `windows/editor_window.c` – the custom time editor on top of `editor_core`: Up/Down change the active field (holding repeats every 100 ms), "Set a time" for 0:00:00, "Max 4 timers" when full. It opens with the last custom time from the settings (default 0:05:00) and stores the new one after a start.
 - Planned, not written yet: `modules/vibes.c` (vibration patterns, Quiet Time, backlight), `windows/alarm_window.c`.
 
 ### Phone (`src/pkjs/`)
 
-- `index.js` – PebbleKit JS events, opening the settings page, sending settings to the watch.
-- Settings page: a custom data-URI page as in Spool, without dependencies (decided). Clay is not used and must not be installed.
+- `index.js` – PebbleKit JS events. On `ready` it migrates localStorage and sends `REQUEST_SETTINGS`; the watch answer (`appmessage`) is stored in localStorage only when it holds all fields and they are valid. `showConfiguration` opens the page with the stored settings, or the defaults with `loaded: false` when nothing came from the watch yet. `webviewclosed` sends only the changed fields (all of them when nothing is stored). One transfer at a time: a message that comes meanwhile waits and later ones are merged into it; a failed send is repeated after 1 s, at most 3 attempts (as in Spool).
+- `settings_logic.js` – pure logic without Pebble or DOM: defaults, validation (the same ranges as the watch), the message with changed fields, reading the watch answer (named and numbered keys), localStorage read, write and migration (`storageVersion` 1), parsing the page result.
+- `config_page.js` – the settings page as a base64 `data:` URI (the way verified in Spool on the Samsung S26; the base64 codec is written out because `btoa` is not in every PebbleKit JS runtime). English only, without dependencies: alarm pattern, warning pattern, warning lead, ring duration, vibrate in Quiet Time, shake to dismiss, 8 presets in whole minutes 1..1439 (checked on the page; Save is blocked while one is wrong). Without the watch settings the first Save shows "Watch settings not loaded yet" and the second one sends. The page returns `pebblejs://close#` + `encodeURIComponent(JSON)`, or the emulator's `return_to`.
+- Clay is not used and must not be installed.
 
 ### Settings on the watch
 
@@ -146,7 +148,7 @@ src/c/modules/ - modules, including the pure scheduling core
 src/c/windows/ - windows
 src/pkjs/ - phone code (PebbleKit JS)
 resources/ - launcher icon
-tests/ - host tests for the scheduling core (C, outside src/c/ so they stay out of the app build)
+tests/ - host tests: C tests of the pure watch modules (outside src/c/ so they stay out of the app build) and Node tests (*.test.js) of the phone code
 package.json - metadata, platforms, AppMessage keys, resources
 CHANGELOG.md - version history
 AGENTS.md, CLAUDE.md - instructions for the coding agent
@@ -160,8 +162,10 @@ screenshots/ - .pbw and store materials, not in the repository
 pebble build
 # clean the build
 pebble clean
-# host tests for the scheduling core (the v1 plan defines the exact command)
+# host tests of the pure watch modules (C)
 make -C tests
+# tests of the phone code (Node, no packages)
+node --test tests/
 # install to the Time 2 emulator
 pebble install --emulator emery
 # open the app's settings page in the browser

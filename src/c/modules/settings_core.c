@@ -38,7 +38,7 @@ static bool field_valid(SettingsField field, int32_t v) {
   }
 }
 
-static int32_t field_get(const Settings *s, SettingsField field) {
+int32_t settings_field_value(const Settings *s, SettingsField field) {
   switch (field) {
     case SETTINGS_FIELD_ALARM_PATTERN:
       return s->alarm_pattern;
@@ -99,7 +99,7 @@ void settings_restore(Settings *s, const void *blob, int len) {
     return;
   }
   for (int f = 0; f < SETTINGS_FIELD_COUNT; f++) {
-    int32_t v = field_get(&stored, (SettingsField)f);
+    int32_t v = settings_field_value(&stored, (SettingsField)f);
     if (field_valid((SettingsField)f, v)) {
       field_set(s, (SettingsField)f, v);
     }
@@ -151,7 +151,7 @@ SettingsApplyResult settings_apply(Settings *s, SettingsField field, const Setti
   if (!field_valid(field, v)) {
     return SETTINGS_APPLY_OUT_OF_RANGE;
   }
-  if (field_get(s, field) == v) {
+  if (settings_field_value(s, field) == v) {
     return SETTINGS_APPLY_UNCHANGED;
   }
   field_set(s, field, v);

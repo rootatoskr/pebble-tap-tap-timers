@@ -26,7 +26,8 @@
       "RING_LIMIT",
       "QUIET_VIBE",
       "SHAKE_DISMISS",
-      "PRESETS[8]"
+      "PRESETS[8]",
+      "REQUEST_SETTINGS"
     ],
     "resources": {
       "media": [

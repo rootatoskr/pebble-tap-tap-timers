@@ -206,6 +206,18 @@ static void test_settings_last_custom(void) {
   CHECK(s.last_custom_s == 90);
 }
 
+static void test_settings_field_value(void) {
+  Settings s;
+  settings_defaults(&s);
+  s.presets_min[7] = 99;
+  s.ring_limit = RING_LIMIT_15S;
+  CHECK(settings_field_value(&s, SETTINGS_FIELD_ALARM_PATTERN) == ALARM_PATTERN_DOUBLE);
+  CHECK(settings_field_value(&s, SETTINGS_FIELD_RING_LIMIT) == RING_LIMIT_15S);
+  CHECK(settings_field_value(&s, SETTINGS_FIELD_SHAKE_DISMISS) == 1);
+  CHECK(settings_field_value(&s, SETTINGS_FIELD_PRESET_0) == 1);
+  CHECK(settings_field_value(&s, SETTINGS_FIELD_PRESET_0 + 7) == 99);
+}
+
 static void test_settings_to_seconds(void) {
   Settings s;
   settings_defaults(&s);
@@ -236,5 +248,6 @@ void run_settings_core_tests(void) {
   RUN(test_settings_restore_bad_blob_is_defaults);
   RUN(test_settings_restore_invalid_fields_fall_back);
   RUN(test_settings_last_custom);
+  RUN(test_settings_field_value);
   RUN(test_settings_to_seconds);
 }
