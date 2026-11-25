@@ -6,7 +6,7 @@
 static Timer s_timers[TIMERS_MAX];
 static TimerConfig s_config;
 static AppTimer *s_event_timer;
-static TimersRingHandler s_ring_handler;
+static TimersEventHandler s_event_handler;
 static TimersChangeHandler s_change_handler;
 static bool s_second_ticks;
 static bool s_missed_alarm;
@@ -48,11 +48,11 @@ static void prv_engine_run(void) {
   }
   if (tick.ring_started_mask) {
     APP_LOG(APP_LOG_LEVEL_INFO, "timers: ring mask=0x%x", tick.ring_started_mask);
-    if (s_ring_handler) {
-      s_ring_handler();
-    }
   }
   prv_arm_event_timer(now);
+  if (s_event_handler) {
+    s_event_handler(&tick, timers_core_vibrating(s_timers, TIMERS_MAX));
+  }
   if (s_change_handler) {
     s_change_handler();
   }
@@ -154,8 +154,14 @@ void timers_set_config(TimerConfig config) {
   prv_engine_run();
 }
 
-void timers_set_ring_handler(TimersRingHandler handler) {
-  s_ring_handler = handler;
+void timers_set_event_handler(TimersEventHandler handler) {
+  s_event_handler = handler;
+}
+
+// The first engine run happens in timers_init(), before main.c sets the handlers; this run lets a
+// timer that is already ringing at launch start the vibration.
+void timers_refresh(void) {
+  prv_engine_run();
 }
 
 const Timer *timers_get(int index) {

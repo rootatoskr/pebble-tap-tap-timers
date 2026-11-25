@@ -4,13 +4,15 @@
 
 #include "timer_core.h"
 
-typedef void (*TimersRingHandler)(void);
+// Called after every engine run with what changed and whether any timer is ringing.
+typedef void (*TimersEventHandler)(const TimerTick *tick, bool any_ringing);
 typedef void (*TimersChangeHandler)(void);
 
 void timers_init(TimerConfig config);
 void timers_deinit(void);
 void timers_set_config(TimerConfig config);
-void timers_set_ring_handler(TimersRingHandler handler);
+void timers_set_event_handler(TimersEventHandler handler);
+void timers_refresh(void);
 void timers_set_change_handler(TimersChangeHandler handler);
 void timers_set_second_ticks(bool enabled);
 const Timer *timers_get(int index);

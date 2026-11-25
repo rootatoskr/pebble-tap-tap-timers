@@ -3,6 +3,8 @@
 #include "../modules/format.h"
 #include "../modules/settings.h"
 #include "../modules/timers.h"
+#include "../modules/vibes.h"
+#include "alarm_window.h"
 #include "editor_window.h"
 
 #define ROW_ACTIVE_H 44
@@ -61,13 +63,17 @@ static bool prv_guard_pass(void) {
 
 static void prv_refresh(void) {
   s_active_count = timers_core_display_order(timers_get(0), TIMERS_MAX, s_order);
-  bool running = false;
+  // Every state but paused shows a value that changes each second (remaining time or "+m:ss").
+  bool counting = false;
   for (int i = 0; i < s_active_count; i++) {
-    if (timers_get(s_order[i])->state == TIMER_RUNNING) {
-      running = true;
+    if (timers_get(s_order[i])->state != TIMER_PAUSED) {
+      counting = true;
     }
   }
-  timers_set_second_ticks(running);
+  // Covered by the editor or the alarm screen, this window leaves the tick rate to the top one.
+  if (s_window && window_stack_get_top_window() == s_window) {
+    timers_set_second_ticks(counting);
+  }
   if (s_menu) {
     menu_layer_reload_data(s_menu);
   }
@@ -120,7 +126,12 @@ static void prv_draw_active(GContext *ctx, const Layer *cell, const Timer *t) {
   char left[16];
   char right[24];
   int32_t remaining = t->state == TIMER_PAUSED ? (int32_t)t->remaining_s : (int32_t)((int64_t)t->end_at - now);
-  fmt_duration(left, sizeof(left), remaining);
+  if (t->state == TIMER_OVERTIME) {
+    left[0] = '+';
+    fmt_duration(left + 1, sizeof(left) - 1, -remaining);
+  } else {
+    fmt_duration(left, sizeof(left), remaining);
+  }
   if (t->state == TIMER_RUNNING) {
     time_t end = t->end_at;
     struct tm *lt = localtime(&end);
@@ -184,7 +195,8 @@ static int prv_start(uint32_t seconds) {
   }
   int slot = timers_start(seconds);
   if (slot < 0) {
-    APP_LOG(APP_LOG_LEVEL_INFO, "main: refused a fifth timer; double pulse comes with vibes");
+    APP_LOG(APP_LOG_LEVEL_INFO, "main: refused a fifth timer");
+    vibes_refuse();
     return EDITOR_START_FULL;
   }
   APP_LOG(APP_LOG_LEVEL_INFO, "main: started timer %d for %d s", slot, (int)seconds);
@@ -202,6 +214,11 @@ static void prv_select_click(MenuLayer *menu, MenuIndex *index, void *data) {
       return;
     }
     int slot = s_order[index->row];
+    uint8_t state = timers_get(slot)->state;
+    if (state == TIMER_RINGING || state == TIMER_OVERTIME) {
+      alarm_window_push();
+      return;
+    }
     if (!timers_toggle_pause(slot)) {
       APP_LOG(APP_LOG_LEVEL_DEBUG, "main: select ignored for timer %d (%s)", slot,
               timer_state_name(timers_get(slot)->state));
@@ -227,7 +244,8 @@ static void prv_select_long_click(MenuLayer *menu, MenuIndex *index, void *data)
       return;
     }
     if (timers_reset(slot)) {
-      APP_LOG(APP_LOG_LEVEL_INFO, "main: timer %d reset; confirmation pulse comes with vibes", slot);
+      APP_LOG(APP_LOG_LEVEL_INFO, "main: timer %d reset", slot);
+      vibes_confirm();
     }
     prv_refresh();
     return;
@@ -274,12 +292,7 @@ static void prv_window_load(Window *window) {
   layer_set_hidden(text_layer_get_layer(s_toast), true);
   layer_add_child(root, text_layer_get_layer(s_toast));
 
-  timers_set_change_handler(prv_refresh);
   prv_refresh();
-}
-
-static void prv_window_disappear(Window *window) {
-  timers_set_second_ticks(false);
 }
 
 static void prv_window_appear(Window *window) {
@@ -292,7 +305,6 @@ static void prv_window_appear(Window *window) {
 }
 
 static void prv_window_unload(Window *window) {
-  timers_set_change_handler(NULL);
   timers_set_second_ticks(false);
   if (s_toast_timer) {
     app_timer_cancel(s_toast_timer);
@@ -318,7 +330,6 @@ void main_window_push(void) {
     window_set_window_handlers(s_window, (WindowHandlers){
         .load = prv_window_load,
         .appear = prv_window_appear,
-        .disappear = prv_window_disappear,
         .unload = prv_window_unload,
     });
   }

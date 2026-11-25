@@ -21,6 +21,7 @@ void run_timer_core_tests(void);
 void run_format_tests(void);
 void run_editor_core_tests(void);
 void run_settings_core_tests(void);
+void run_ring_core_tests(void);
 void run_test(const char *name, void (*fn)(void));
 
 #define RUN(fn) run_test(#fn, fn)

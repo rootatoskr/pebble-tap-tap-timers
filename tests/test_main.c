@@ -26,6 +26,7 @@ int main(void) {
   run_format_tests();
   run_editor_core_tests();
   run_settings_core_tests();
+  run_ring_core_tests();
   printf("\n%d tests, %d checks, %d failed tests, %d failed checks\n", s_tests, g_checks, s_failed_tests, g_failures);
   return g_failures == 0 ? 0 : 1;
 }

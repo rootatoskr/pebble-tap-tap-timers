@@ -2,6 +2,7 @@
 
 #include "../modules/editor_core.h"
 #include "../modules/settings.h"
+#include "../modules/timers.h"
 
 #define TOAST_H 32
 #define TOAST_MS 1500
@@ -154,6 +155,11 @@ static void prv_window_load(Window *window) {
   layer_add_child(root, text_layer_get_layer(s_toast));
 }
 
+// The editor shows no countdown, so minute ticks are enough while it covers the main screen.
+static void prv_window_appear(Window *window) {
+  timers_set_second_ticks(false);
+}
+
 static void prv_window_unload(Window *window) {
   if (s_toast_timer) {
     app_timer_cancel(s_toast_timer);
@@ -172,6 +178,7 @@ void editor_window_push(EditorStartHandler on_start) {
     window_set_click_config_provider(s_window, prv_click_config);
     window_set_window_handlers(s_window, (WindowHandlers){
         .load = prv_window_load,
+        .appear = prv_window_appear,
         .unload = prv_window_unload,
     });
   }

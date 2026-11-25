@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "ring_core.h"
 #include "timer_core.h"
 
 static bool is_ringing_or_overtime(const Timer *t) {
@@ -7,8 +8,7 @@ static bool is_ringing_or_overtime(const Timer *t) {
 }
 
 static int32_t ring_limit(const TimerConfig *cfg) {
-  // "Until dismissed" still has a safety cap, so a forgotten alarm cannot drain the battery.
-  return cfg->ring_limit_s == TIMER_RING_UNTIL_DISMISSED ? TIMER_UNTIL_DISMISSED_CAP_S : cfg->ring_limit_s;
+  return ring_effective_limit_s(cfg->ring_limit_s);
 }
 
 static void run_for(Timer *t, uint32_t seconds, int64_t now, const TimerConfig *cfg) {
