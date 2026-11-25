@@ -9,7 +9,9 @@ static const uint32_t s_confirm[] = {40};
 static const uint32_t s_refuse[] = {60, 100, 60};
 
 static AppTimer *s_ring_timer;
+static VibesStartHandler s_start_handler;
 static bool s_ringing;
+static bool s_paused;
 static bool s_light_on;
 // Time since the ring started, summed from the cycle periods: app_timer measures it, time_ms() is
 // not reliable for intervals (see AGENTS.md).
@@ -29,6 +31,17 @@ static void prv_play(const char *what, const uint32_t *segments, uint32_t count)
     APP_LOG(APP_LOG_LEVEL_INFO, "vibes: %s {%d}", what, (int)segments[0]);
   }
   vibes_enqueue_custom_pattern((VibePattern){.durations = segments, .num_segments = count});
+  if (s_start_handler) {
+    uint32_t length = 0;
+    for (uint32_t i = 0; i < count; i++) {
+      length += segments[i];
+    }
+    s_start_handler(length);
+  }
+}
+
+void vibes_set_start_handler(VibesStartHandler handler) {
+  s_start_handler = handler;
 }
 
 // While a vibration runs, a new pattern has no effect (pebble.h, Vibes), so one-off pulses cancel first.
@@ -72,6 +85,7 @@ static void prv_ring_stop(void) {
     APP_LOG(APP_LOG_LEVEL_INFO, "vibes: ring stopped after %d ms", (int)s_ring_elapsed_ms);
   }
   s_ringing = false;
+  s_paused = false;
   prv_set_light(false);
 }
 
@@ -95,8 +109,32 @@ void vibes_ring_update(bool any_ringing, bool new_ring) {
   }
   vibes_cancel();
   s_ringing = true;
+  s_paused = false;
   s_ring_elapsed_ms = 0;
   APP_LOG(APP_LOG_LEVEL_INFO, "vibes: ring started, pattern=%d", settings_get()->alarm_pattern);
+  prv_ring_cycle(NULL);
+}
+
+// A first shake tap holds the cycle, so the motor is quiet while the second tap is awaited.
+void vibes_ring_pause(void) {
+  if (!s_ringing || s_paused) {
+    return;
+  }
+  s_paused = true;
+  if (s_ring_timer) {
+    app_timer_cancel(s_ring_timer);
+    s_ring_timer = NULL;
+  }
+  vibes_cancel();
+  APP_LOG(APP_LOG_LEVEL_INFO, "vibes: ring paused");
+}
+
+void vibes_ring_resume(void) {
+  if (!s_ringing || !s_paused) {
+    return;
+  }
+  s_paused = false;
+  APP_LOG(APP_LOG_LEVEL_INFO, "vibes: ring resumed");
   prv_ring_cycle(NULL);
 }
 

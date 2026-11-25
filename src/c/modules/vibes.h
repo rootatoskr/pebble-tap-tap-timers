@@ -2,7 +2,13 @@
 
 #include <pebble.h>
 
+// Gets the length in ms of every vibration that starts, so taps from the motor can be ignored.
+typedef void (*VibesStartHandler)(uint32_t length_ms);
+
+void vibes_set_start_handler(VibesStartHandler handler);
 void vibes_ring_update(bool any_ringing, bool new_ring);
+void vibes_ring_pause(void);
+void vibes_ring_resume(void);
 void vibes_warning(void);
 void vibes_confirm(void);
 void vibes_refuse(void);

@@ -1,6 +1,8 @@
 #include "alarm_window.h"
 
 #include "../modules/format.h"
+#include "../modules/settings.h"
+#include "../modules/taps.h"
 #include "../modules/timers.h"
 #include "../modules/vibes.h"
 
@@ -13,6 +15,10 @@ static Layer *s_content;
 static AppTimer *s_guard_timer;
 static uint8_t s_queue[TIMERS_MAX];
 static int s_queue_count;
+static Taps s_taps;
+static bool s_tap_subscribed;
+static AppTimer *s_quiet_timer;
+static AppTimer *s_pair_timer;
 
 static void prv_guard_release(void *data) {
   s_guard_timer = NULL;
@@ -107,6 +113,78 @@ static void prv_select(ClickRecognizerRef recognizer, void *context) {
   prv_dismiss("Select");
 }
 
+static void prv_cancel_timer(AppTimer **timer) {
+  if (*timer) {
+    app_timer_cancel(*timer);
+    *timer = NULL;
+  }
+}
+
+static void prv_quiet(void *data) {
+  s_quiet_timer = NULL;
+  taps_vibe_quiet(&s_taps);
+}
+
+// Every vibration makes taps invalid until it ends plus TAPS_IGNORE_AFTER_VIBE_MS: the motor
+// itself produces taps. A newer vibration moves the end of the window.
+static void prv_vibe_started(uint32_t length_ms) {
+  taps_vibe_started(&s_taps);
+  prv_cancel_timer(&s_quiet_timer);
+  s_quiet_timer = app_timer_register(length_ms + TAPS_IGNORE_AFTER_VIBE_MS, prv_quiet, NULL);
+}
+
+static void prv_pair_expired(void *data) {
+  s_pair_timer = NULL;
+  if (taps_window_expired(&s_taps)) {
+    APP_LOG(APP_LOG_LEVEL_INFO, "taps: no second tap within %d ms", TAPS_WINDOW_MS);
+    vibes_ring_resume();
+  }
+}
+
+static void prv_tap(AccelAxisType axis, int32_t direction) {
+  TapsResult result = taps_on_tap(&s_taps);
+  if (result == TAPS_IGNORED) {
+    APP_LOG(APP_LOG_LEVEL_INFO, "taps: tap axis=%d dir=%d ignored (vibration)", (int)axis, (int)direction);
+    return;
+  }
+  if (result == TAPS_FIRST) {
+    APP_LOG(APP_LOG_LEVEL_INFO, "taps: first tap axis=%d dir=%d, waiting %d ms for the second", (int)axis, (int)direction,
+            TAPS_WINDOW_MS);
+    vibes_ring_pause();
+    prv_cancel_timer(&s_pair_timer);
+    s_pair_timer = app_timer_register(TAPS_WINDOW_MS, prv_pair_expired, NULL);
+    return;
+  }
+  APP_LOG(APP_LOG_LEVEL_INFO, "taps: second tap axis=%d dir=%d, dismiss", (int)axis, (int)direction);
+  prv_cancel_timer(&s_pair_timer);
+  prv_dismiss("shake");
+  // Dismissing first stops the ring when nothing else rings; otherwise the paused cycle continues
+  // for the next timer of the queue.
+  vibes_ring_resume();
+  vibes_confirm();
+}
+
+// Taps are listened to only while this window is on screen and shaking is enabled in the settings.
+static void prv_update_taps(bool visible) {
+  bool want = visible && settings_get()->shake_dismiss;
+  if (want == s_tap_subscribed) {
+    return;
+  }
+  s_tap_subscribed = want;
+  if (want) {
+    taps_reset(&s_taps);
+    vibes_set_start_handler(prv_vibe_started);
+    accel_tap_service_subscribe(prv_tap);
+  } else {
+    accel_tap_service_unsubscribe();
+    vibes_set_start_handler(NULL);
+    prv_cancel_timer(&s_quiet_timer);
+    prv_cancel_timer(&s_pair_timer);
+    vibes_ring_resume();
+  }
+  APP_LOG(APP_LOG_LEVEL_INFO, "taps: %s", want ? "subscribed" : "unsubscribed");
+}
+
 static void prv_extend(uint32_t seconds) {
   int slot = prv_current();
   if (slot < 0 || !prv_guard_pass()) {
@@ -168,7 +246,12 @@ static void prv_window_load(Window *window) {
 static void prv_window_appear(Window *window) {
   // The overtime counter changes every second.
   timers_set_second_ticks(true);
+  prv_update_taps(true);
   alarm_window_reload();
+}
+
+static void prv_window_disappear(Window *window) {
+  prv_update_taps(false);
 }
 
 static void prv_window_unload(Window *window) {
@@ -188,6 +271,7 @@ void alarm_window_push(void) {
     window_set_window_handlers(s_window, (WindowHandlers){
         .load = prv_window_load,
         .appear = prv_window_appear,
+        .disappear = prv_window_disappear,
         .unload = prv_window_unload,
     });
   }
@@ -213,6 +297,8 @@ void alarm_window_reload(void) {
     prv_close();
     return;
   }
+  // A shake setting changed from the phone while the alarm is on screen applies at once.
+  prv_update_taps(window_stack_get_top_window() == s_window);
   layer_mark_dirty(s_content);
 }
 
