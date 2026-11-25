@@ -19,7 +19,7 @@ const Timer *timers_get(int index);
 int timers_start(uint32_t duration_s);
 bool timers_toggle_pause(int index);
 bool timers_reset(int index);
-bool timers_dismiss(int index);
+int timers_dismiss_head(void);
 bool timers_extend(int index, uint32_t seconds);
 bool timers_restart(int index);
 bool timers_take_missed_alarm(void);

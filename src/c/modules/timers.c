@@ -192,8 +192,14 @@ bool timers_reset(int index) {
   return prv_commit(timer_reset(&s_timers[index]));
 }
 
-bool timers_dismiss(int index) {
-  return prv_commit(timer_dismiss(&s_timers[index]));
+int timers_dismiss_head(void) {
+  int dismissed;
+  int left = timers_core_dismiss_head(s_timers, TIMERS_MAX, &dismissed);
+  if (dismissed >= 0) {
+    APP_LOG(APP_LOG_LEVEL_INFO, "timers: dismissed timer %d, %d left in the queue", dismissed, left);
+  }
+  prv_commit(dismissed >= 0);
+  return left;
 }
 
 bool timers_extend(int index, uint32_t seconds) {

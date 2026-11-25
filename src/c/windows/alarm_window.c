@@ -96,11 +96,15 @@ static void prv_content_update(Layer *layer, GContext *ctx) {
   prv_draw_hint(ctx, b, b.size.h - 24, "+5");
 }
 
+// Select and Back both dismiss the oldest timer of the queue; the next one, if any, takes over.
+static int prv_dismiss(const char *how) {
+  int left = timers_dismiss_head();
+  APP_LOG(APP_LOG_LEVEL_INFO, "alarm: %s dismissed, %d left", how, left);
+  return left;
+}
+
 static void prv_select(ClickRecognizerRef recognizer, void *context) {
-  int slot = prv_current();
-  if (slot >= 0 && timers_dismiss(slot)) {
-    APP_LOG(APP_LOG_LEVEL_INFO, "alarm: dismissed timer %d", slot);
-  }
+  prv_dismiss("Select");
 }
 
 static void prv_extend(uint32_t seconds) {
@@ -132,12 +136,12 @@ static void prv_long_select(ClickRecognizerRef recognizer, void *context) {
   }
 }
 
+// Back on a queued alarm works like Select; only Back on the last one leaves for the watchface.
 static void prv_back(ClickRecognizerRef recognizer, void *context) {
-  int slot = prv_current();
-  if (slot >= 0) {
-    timers_dismiss(slot);
-    APP_LOG(APP_LOG_LEVEL_INFO, "alarm: dismissed timer %d and leaving", slot);
+  if (prv_dismiss("Back") > 0) {
+    return;
   }
+  APP_LOG(APP_LOG_LEVEL_INFO, "alarm: last alarm dismissed, leaving");
   exit_reason_set(APP_EXIT_ACTION_PERFORMED_SUCCESSFULLY);
   window_stack_pop_all(true);
 }

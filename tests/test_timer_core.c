@@ -192,6 +192,27 @@ static void test_ring_queue_oldest_first_and_dismiss(void) {
   CHECK(!timer_dismiss(&timers[3]));
 }
 
+static void test_dismiss_head_walks_the_queue(void) {
+  Timer timers[3] = {{0}, {0}, {0}};
+  timer_start(&timers[0], 200, T0, &CFG);
+  timer_start(&timers[1], 100, T0, &CFG);
+  timer_start(&timers[2], 900, T0, &CFG);
+  timers_core_tick(timers, 3, T0 + 230, &CFG);
+  CHECK(timers[1].state == TIMER_OVERTIME);
+  CHECK(timers[0].state == TIMER_RINGING);
+  int dismissed;
+  CHECK(timers_core_dismiss_head(timers, 3, &dismissed) == 1);
+  CHECK(dismissed == 1);
+  CHECK(timers[1].state == TIMER_IDLE);
+  CHECK(timers[0].state == TIMER_RINGING);
+  CHECK(timers_core_dismiss_head(timers, 3, &dismissed) == 0);
+  CHECK(dismissed == 0);
+  CHECK(timers[2].state == TIMER_RUNNING);
+  CHECK(timers_core_dismiss_head(timers, 3, &dismissed) == 0);
+  CHECK(dismissed == -1);
+  CHECK(timers[2].state == TIMER_RUNNING);
+}
+
 static void test_extend_plus_1_and_plus_5(void) {
   Timer t = {0};
   timer_start(&t, 300, T0, &CFG);
@@ -403,6 +424,7 @@ void run_timer_core_tests(void) {
   RUN(test_warning_audible_while_other_in_overtime);
   RUN(test_two_timers_end_same_second);
   RUN(test_ring_queue_oldest_first_and_dismiss);
+  RUN(test_dismiss_head_walks_the_queue);
   RUN(test_extend_plus_1_and_plus_5);
   RUN(test_restart_uses_original_duration);
   RUN(test_restored_long_overdue_goes_to_overtime);

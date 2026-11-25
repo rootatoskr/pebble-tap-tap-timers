@@ -191,6 +191,20 @@ int timers_core_display_order(const Timer *timers, int count, uint8_t *out) {
   return n;
 }
 
+// Dismisses the oldest ringing or overtime timer and returns how many are left in the queue, so
+// the alarm screen knows whether to show the next one or to close. ``dismissed`` gets the slot, or -1.
+int timers_core_dismiss_head(Timer *timers, int count, int *dismissed) {
+  uint8_t queue[TIMERS_MAX];
+  int n = timers_core_ring_queue(timers, count, queue);
+  *dismissed = -1;
+  if (n == 0) {
+    return 0;
+  }
+  timer_dismiss(&timers[queue[0]]);
+  *dismissed = queue[0];
+  return n - 1;
+}
+
 bool timers_core_vibrating(const Timer *timers, int count) {
   for (int i = 0; i < count; i++) {
     if (timers[i].state == TIMER_RINGING) {
