@@ -1,6 +1,7 @@
 #include "alarm_window.h"
 
 #include "../modules/format.h"
+#include "../modules/launch.h"
 #include "../modules/settings.h"
 #include "../modules/taps.h"
 #include "../modules/timers.h"
@@ -195,15 +196,20 @@ static void prv_extend(uint32_t seconds) {
   }
 }
 
+// +1, +5 and restart keep the user in the app, unlike a dismissal, so a wakeup launch stops
+// exiting by itself.
 static void prv_up(ClickRecognizerRef recognizer, void *context) {
+  launch_user_active("Up on the alarm screen");
   prv_extend(TIMER_EXTEND_SHORT_S);
 }
 
 static void prv_down(ClickRecognizerRef recognizer, void *context) {
+  launch_user_active("Down on the alarm screen");
   prv_extend(TIMER_EXTEND_LONG_S);
 }
 
 static void prv_long_select(ClickRecognizerRef recognizer, void *context) {
+  launch_user_active("long Select on the alarm screen");
   int slot = prv_current();
   if (slot < 0 || !prv_guard_pass()) {
     return;

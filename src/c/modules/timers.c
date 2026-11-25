@@ -129,7 +129,8 @@ void timers_init(TimerConfig config) {
   wakeup_service_subscribe(prv_wakeup_handler);
   tick_timer_service_subscribe(MINUTE_UNIT, prv_tick_handler);
   timers_log_state("restored");
-  prv_engine_run();
+  // No engine run here: main.c calls timers_refresh() once the callbacks and windows exist, so a
+  // warning or an alarm that is due at launch reaches vibes and the alarm screen.
 }
 
 void timers_deinit(void) {
@@ -154,12 +155,16 @@ void timers_set_config(TimerConfig config) {
   prv_engine_run();
 }
 
+const TimerConfig *timers_config(void) {
+  return &s_config;
+}
+
 void timers_set_event_handler(TimersEventHandler handler) {
   s_event_handler = handler;
 }
 
-// The first engine run happens in timers_init(), before main.c sets the handlers; this run lets a
-// timer that is already ringing at launch start the vibration.
+// The first engine run of a launch, after main.c has set the callbacks; later also usable to
+// re-check everything at once.
 void timers_refresh(void) {
   prv_engine_run();
 }

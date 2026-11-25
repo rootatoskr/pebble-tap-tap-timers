@@ -1,5 +1,6 @@
 #include <pebble.h>
 
+#include "modules/launch.h"
 #include "modules/settings.h"
 #include "modules/storage.h"
 #include "modules/timers.h"
@@ -29,6 +30,7 @@ static void prv_timers_event(const TimerTick *tick, bool any_ringing) {
   if (tick->ring_started_mask) {
     alarm_window_push();
   }
+  launch_after_engine(tick);
 }
 
 static void prv_timers_changed(void) {
@@ -37,15 +39,7 @@ static void prv_timers_changed(void) {
 }
 
 static void prv_init(void) {
-  AppLaunchReason reason = launch_reason();
-  APP_LOG(APP_LOG_LEVEL_INFO, "main: launch reason=%d", (int)reason);
-  if (reason == APP_LAUNCH_WAKEUP) {
-    WakeupId id;
-    int32_t cookie;
-    if (wakeup_get_launch_event(&id, &cookie)) {
-      APP_LOG(APP_LOG_LEVEL_INFO, "main: launched by wakeup id=%d cookie=%d", (int)id, (int)cookie);
-    }
-  }
+  launch_init();
   storage_init();
   settings_init();
   timers_init(prv_timer_config());
@@ -53,12 +47,14 @@ static void prv_init(void) {
   timers_set_event_handler(prv_timers_event);
   timers_set_change_handler(prv_timers_changed);
   main_window_push();
-  // A timer that is already ringing at launch gets the alarm screen and the vibration. Silent
-  // overtime stays on the main screen, where Select opens the alarm screen.
+  // The first engine run of the launch: what is due now (a warning, an alarm) reaches vibes, the
+  // alarm screen and, after a wakeup, the launch decision.
+  timers_refresh();
+  // A timer that was already ringing before this launch gets the alarm screen too. Silent overtime
+  // stays on the main screen, where Select opens the alarm screen.
   if (timers_core_vibrating(timers_get(0), TIMERS_MAX)) {
     alarm_window_push();
   }
-  timers_refresh();
 }
 
 static void prv_deinit(void) {

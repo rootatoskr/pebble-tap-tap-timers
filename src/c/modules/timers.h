@@ -13,6 +13,7 @@ void timers_deinit(void);
 void timers_set_config(TimerConfig config);
 void timers_set_event_handler(TimersEventHandler handler);
 void timers_refresh(void);
+const TimerConfig *timers_config(void);
 void timers_set_change_handler(TimersChangeHandler handler);
 void timers_set_second_ticks(bool enabled);
 const Timer *timers_get(int index);

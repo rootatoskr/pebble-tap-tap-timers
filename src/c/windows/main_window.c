@@ -1,6 +1,7 @@
 #include "main_window.h"
 
 #include "../modules/format.h"
+#include "../modules/launch.h"
 #include "../modules/settings.h"
 #include "../modules/timers.h"
 #include "../modules/vibes.h"
@@ -206,6 +207,7 @@ static int prv_start(uint32_t seconds) {
 }
 
 static void prv_select_click(MenuLayer *menu, MenuIndex *index, void *data) {
+  launch_user_active("Select on the main screen");
   if (index->section == SECTION_ACTIVE) {
     // After a start the cursor jumps onto the new timer, so the second press of a double press would
     // pause it. Pause does not arm the guard, but it respects a running one.
@@ -237,7 +239,13 @@ static void prv_select_click(MenuLayer *menu, MenuIndex *index, void *data) {
   }
 }
 
+// Moving through the list counts as using the app, so a wakeup launch stays open from then on.
+static void prv_selection_changed(MenuLayer *menu, MenuIndex new_index, MenuIndex old_index, void *data) {
+  launch_user_active("Up/Down on the main screen");
+}
+
 static void prv_select_long_click(MenuLayer *menu, MenuIndex *index, void *data) {
+  launch_user_active("long Select on the main screen");
   if (index->section == SECTION_ACTIVE) {
     int slot = s_order[index->row];
     if (!prv_guard_pass()) {
@@ -277,6 +285,7 @@ static void prv_window_load(Window *window) {
       .draw_row = prv_draw_row,
       .select_click = prv_select_click,
       .select_long_click = prv_select_long_click,
+      .selection_changed = prv_selection_changed,
   });
   menu_layer_set_normal_colors(s_menu, COLOR_NORMAL_BG, COLOR_NORMAL_FG);
   menu_layer_set_highlight_colors(s_menu, COLOR_HIGHLIGHT_BG, COLOR_HIGHLIGHT_FG);
