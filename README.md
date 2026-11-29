@@ -32,7 +32,7 @@ Alarm screen:
 - Up: +1 minute. Down: +5 minutes.
 - Long Select: restart the same timer.
 - Back: dismiss; on the last alarm, return to the watchface.
-- Shake twice: dismiss.
+- Shake twice: dismiss. The watch ignores shakes while it vibrates, so shake in the pause between pulses.
 
 ## Settings
 
