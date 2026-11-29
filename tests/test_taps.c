@@ -34,9 +34,10 @@ static void test_window_expired_without_first_tap(void) {
   CHECK(taps_on_tap(&t) == TAPS_FIRST);
 }
 
-static void test_tap_during_vibration_ignored(void) {
+static void test_tap_during_vibration_ignored_when_ignoring(void) {
   Taps t;
   taps_reset(&t);
+  t.ignore_during_vibe = true;
   taps_vibe_started(&t);
   CHECK(taps_on_tap(&t) == TAPS_IGNORED);
   CHECK(!t.armed);
@@ -44,9 +45,10 @@ static void test_tap_during_vibration_ignored(void) {
   CHECK(taps_on_tap(&t) == TAPS_FIRST);
 }
 
-static void test_tap_before_quiet_keeps_first_tap(void) {
+static void test_tap_before_quiet_keeps_first_tap_when_ignoring(void) {
   Taps t;
   taps_reset(&t);
+  t.ignore_during_vibe = true;
   CHECK(taps_on_tap(&t) == TAPS_FIRST);
   taps_vibe_started(&t);
   CHECK(taps_on_tap(&t) == TAPS_IGNORED);
@@ -55,9 +57,10 @@ static void test_tap_before_quiet_keeps_first_tap(void) {
   CHECK(taps_on_tap(&t) == TAPS_DISMISS);
 }
 
-static void test_window_can_expire_while_vibrating(void) {
+static void test_window_can_expire_while_vibrating_when_ignoring(void) {
   Taps t;
   taps_reset(&t);
+  t.ignore_during_vibe = true;
   CHECK(taps_on_tap(&t) == TAPS_FIRST);
   taps_vibe_started(&t);
   CHECK(taps_window_expired(&t));
@@ -75,13 +78,40 @@ static void test_reset_clears_everything(void) {
   CHECK(!t.vibe_busy && !t.armed);
 }
 
+static void test_default_follows_the_constant(void) {
+  Taps t;
+  taps_reset(&t);
+  CHECK(t.ignore_during_vibe == TAPS_IGNORE_DURING_VIBE);
+  CHECK(!t.ignore_during_vibe);
+}
+
+static void test_default_counts_taps_during_vibration(void) {
+  Taps t;
+  taps_reset(&t);
+  taps_vibe_started(&t);
+  CHECK(taps_on_tap(&t) == TAPS_FIRST);
+  CHECK(taps_on_tap(&t) == TAPS_DISMISS);
+}
+
+static void test_default_single_tap_during_vibration_still_needs_a_second(void) {
+  Taps t;
+  taps_reset(&t);
+  taps_vibe_started(&t);
+  CHECK(taps_on_tap(&t) == TAPS_FIRST);
+  CHECK(taps_window_expired(&t));
+  CHECK(taps_on_tap(&t) == TAPS_FIRST);
+}
+
 void run_taps_tests(void) {
+  RUN(test_default_follows_the_constant);
+  RUN(test_default_counts_taps_during_vibration);
+  RUN(test_default_single_tap_during_vibration_still_needs_a_second);
   RUN(test_single_tap_arms);
   RUN(test_tap_before_window_timer_dismisses);
   RUN(test_tap_after_window_timer_starts_new_pair);
   RUN(test_window_expired_without_first_tap);
-  RUN(test_tap_during_vibration_ignored);
-  RUN(test_tap_before_quiet_keeps_first_tap);
-  RUN(test_window_can_expire_while_vibrating);
+  RUN(test_tap_during_vibration_ignored_when_ignoring);
+  RUN(test_tap_before_quiet_keeps_first_tap_when_ignoring);
+  RUN(test_window_can_expire_while_vibrating_when_ignoring);
   RUN(test_reset_clears_everything);
 }
