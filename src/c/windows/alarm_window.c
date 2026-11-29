@@ -126,8 +126,9 @@ static void prv_quiet(void *data) {
   taps_vibe_quiet(&s_taps);
 }
 
-// Every vibration makes taps invalid until it ends plus TAPS_IGNORE_AFTER_VIBE_MS: the motor
-// itself produces taps. A newer vibration moves the end of the window.
+// This timer matters only with TAPS_IGNORE_DURING_VIBE: then taps are ignored until a vibration
+// ends plus TAPS_IGNORE_AFTER_VIBE_MS, and a newer vibration moves the end of the window. The
+// firmware itself drops taps during a vibration and 500 ms after it (AGENTS.md, Technical constraints).
 static void prv_vibe_started(uint32_t length_ms) {
   taps_vibe_started(&s_taps);
   prv_cancel_timer(&s_quiet_timer);
