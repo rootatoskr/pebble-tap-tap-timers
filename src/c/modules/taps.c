@@ -1,5 +1,7 @@
 #include "taps.h"
 
+#include "ring_core.h"
+
 // Event-based instead of timestamps: in the emulator the seconds and milliseconds of time_ms() are
 // out of phase by about 450 ms, so differences of time_ms() values are not reliable intervals.
 
@@ -39,4 +41,15 @@ bool taps_window_expired(Taps *taps) {
   }
   taps->armed = false;
   return true;
+}
+
+// When the first tap stopped a pulse that was playing, the firmware drops taps for
+// FIRMWARE_TAP_HOLDOFF_MS after that stop, so the second tap gets the holdoff on top of the window.
+uint32_t taps_pair_window_ms(bool cut_pulse) {
+  return cut_pulse ? FIRMWARE_TAP_HOLDOFF_MS + TAPS_WINDOW_MS : TAPS_WINDOW_MS;
+}
+
+// Whether a second tap this long after the first still counts, as the app_timer of the window measures it.
+bool taps_in_pair_window(bool cut_pulse, uint32_t ms_since_first) {
+  return ms_since_first < taps_pair_window_ms(cut_pulse);
 }

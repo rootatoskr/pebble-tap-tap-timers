@@ -137,7 +137,7 @@ static void prv_vibe_started(uint32_t length_ms) {
 static void prv_pair_expired(void *data) {
   s_pair_timer = NULL;
   if (taps_window_expired(&s_taps)) {
-    APP_LOG(APP_LOG_LEVEL_INFO, "taps: no second tap within %d ms", TAPS_WINDOW_MS);
+    APP_LOG(APP_LOG_LEVEL_INFO, "taps: no second tap in time");
     vibes_ring_resume();
   }
 }
@@ -149,11 +149,11 @@ static void prv_tap(AccelAxisType axis, int32_t direction) {
     return;
   }
   if (result == TAPS_FIRST) {
+    uint32_t window_ms = taps_pair_window_ms(vibes_ring_pause());
     APP_LOG(APP_LOG_LEVEL_INFO, "taps: first tap axis=%d dir=%d, waiting %d ms for the second", (int)axis, (int)direction,
-            TAPS_WINDOW_MS);
-    vibes_ring_pause();
+            (int)window_ms);
     prv_cancel_timer(&s_pair_timer);
-    s_pair_timer = app_timer_register(TAPS_WINDOW_MS, prv_pair_expired, NULL);
+    s_pair_timer = app_timer_register(window_ms, prv_pair_expired, NULL);
     return;
   }
   APP_LOG(APP_LOG_LEVEL_INFO, "taps: second tap axis=%d dir=%d, dismiss", (int)axis, (int)direction);

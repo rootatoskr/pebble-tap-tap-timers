@@ -107,7 +107,7 @@ static void test_ring_second_tap_after_pause_reaches_app(void) {
 // Edge case: the tap passes the firmware filter at the very end of a cycle, and the next pulse
 // starts before the app handles the tap event. vibes_cancel() then stops a running motor, which
 // stamps a new stop time, so a second tap in the first FIRMWARE_TAP_HOLDOFF_MS after the cancel is
-// dropped and only 500..700 ms after the first tap counts.
+// dropped; the pair window grows to 1200 ms for this case (taps_pair_window_ms, test_taps.c).
 static void test_ring_second_tap_after_cutting_a_pulse(void) {
   CHECK(!ring_tap_reaches_app(false, 0));
   CHECK(!ring_tap_reaches_app(false, 499));

@@ -1,3 +1,4 @@
+#include "ring_core.h"
 #include "runner.h"
 #include "taps.h"
 
@@ -102,7 +103,46 @@ static void test_default_single_tap_during_vibration_still_needs_a_second(void) 
   CHECK(taps_on_tap(&t) == TAPS_FIRST);
 }
 
+static void test_pair_window_without_cut_pulse(void) {
+  CHECK(taps_pair_window_ms(false) == TAPS_WINDOW_MS);
+  CHECK(taps_pair_window_ms(false) == 700);
+  CHECK(taps_in_pair_window(false, 0));
+  CHECK(taps_in_pair_window(false, 699));
+  CHECK(!taps_in_pair_window(false, 700));
+}
+
+static void test_pair_window_after_cut_pulse(void) {
+  CHECK(taps_pair_window_ms(true) == FIRMWARE_TAP_HOLDOFF_MS + TAPS_WINDOW_MS);
+  CHECK(taps_pair_window_ms(true) == 1200);
+  CHECK(taps_in_pair_window(true, 699));
+  CHECK(taps_in_pair_window(true, 700));
+  CHECK(taps_in_pair_window(true, 1199));
+  CHECK(!taps_in_pair_window(true, 1200));
+}
+
+// The first tap stopped a playing pulse, so the firmware drops taps for 500 ms after it: the
+// longer window still leaves the full TAPS_WINDOW_MS in which a second tap reaches the app and counts.
+static void test_cut_pulse_keeps_full_window_after_holdoff(void) {
+  uint32_t counted = 0;
+  for (uint32_t gap = 0; gap < 2000; gap++) {
+    if (ring_tap_reaches_app(false, gap) && taps_in_pair_window(true, gap)) {
+      counted++;
+    }
+  }
+  CHECK(counted == TAPS_WINDOW_MS);
+  counted = 0;
+  for (uint32_t gap = 0; gap < 2000; gap++) {
+    if (ring_tap_reaches_app(false, gap) && taps_in_pair_window(false, gap)) {
+      counted++;
+    }
+  }
+  CHECK(counted == TAPS_WINDOW_MS - FIRMWARE_TAP_HOLDOFF_MS);
+}
+
 void run_taps_tests(void) {
+  RUN(test_pair_window_without_cut_pulse);
+  RUN(test_pair_window_after_cut_pulse);
+  RUN(test_cut_pulse_keeps_full_window_after_holdoff);
   RUN(test_default_follows_the_constant);
   RUN(test_default_counts_taps_during_vibration);
   RUN(test_default_single_tap_during_vibration_still_needs_a_second);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
 
 // The caller measures both windows with app_timer and reports when they end.
 #define TAPS_IGNORE_AFTER_VIBE_MS 150
@@ -31,3 +32,5 @@ void taps_vibe_started(Taps *taps);
 void taps_vibe_quiet(Taps *taps);
 TapsResult taps_on_tap(Taps *taps);
 bool taps_window_expired(Taps *taps);
+uint32_t taps_pair_window_ms(bool cut_pulse);
+bool taps_in_pair_window(bool cut_pulse, uint32_t ms_since_first);

@@ -7,7 +7,8 @@ typedef void (*VibesStartHandler)(uint32_t length_ms);
 
 void vibes_set_start_handler(VibesStartHandler handler);
 void vibes_ring_update(bool any_ringing, bool new_ring);
-void vibes_ring_pause(void);
+// Returns whether it stopped a ring pulse that was playing.
+bool vibes_ring_pause(void);
 void vibes_ring_resume(void);
 void vibes_warning(void);
 void vibes_confirm(void);

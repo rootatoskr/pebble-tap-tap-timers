@@ -9,6 +9,8 @@ static const uint32_t s_confirm[] = {40};
 static const uint32_t s_refuse[] = {60, 100, 60};
 
 static AppTimer *s_ring_timer;
+// Runs while a vibration plays, so a pause knows whether it stops a running motor.
+static AppTimer *s_motor_timer;
 static VibesStartHandler s_start_handler;
 static bool s_ringing;
 static bool s_paused;
@@ -22,6 +24,17 @@ static bool prv_allowed(void) {
   return ring_should_vibrate(true, quiet_time_is_active(), settings_get()->quiet_vibe);
 }
 
+static void prv_motor_done(void *data) {
+  s_motor_timer = NULL;
+}
+
+static void prv_cancel_motor_timer(void) {
+  if (s_motor_timer) {
+    app_timer_cancel(s_motor_timer);
+    s_motor_timer = NULL;
+  }
+}
+
 // Every vibration is logged, since the emulator cannot be felt.
 static void prv_play(const char *what, const uint32_t *segments, uint32_t count) {
   if (count == 3) {
@@ -31,11 +44,13 @@ static void prv_play(const char *what, const uint32_t *segments, uint32_t count)
     APP_LOG(APP_LOG_LEVEL_INFO, "vibes: %s {%d}", what, (int)segments[0]);
   }
   vibes_enqueue_custom_pattern((VibePattern){.durations = segments, .num_segments = count});
+  uint32_t length = 0;
+  for (uint32_t i = 0; i < count; i++) {
+    length += segments[i];
+  }
+  prv_cancel_motor_timer();
+  s_motor_timer = app_timer_register(length, prv_motor_done, NULL);
   if (s_start_handler) {
-    uint32_t length = 0;
-    for (uint32_t i = 0; i < count; i++) {
-      length += segments[i];
-    }
     s_start_handler(length);
   }
 }
@@ -82,6 +97,7 @@ static void prv_ring_stop(void) {
   }
   if (s_ringing) {
     vibes_cancel();
+    prv_cancel_motor_timer();
     APP_LOG(APP_LOG_LEVEL_INFO, "vibes: ring stopped after %d ms", (int)s_ring_elapsed_ms);
   }
   s_ringing = false;
@@ -116,17 +132,20 @@ void vibes_ring_update(bool any_ringing, bool new_ring) {
 }
 
 // A first shake tap holds the cycle, so the motor is quiet while the second tap is awaited.
-void vibes_ring_pause(void) {
+bool vibes_ring_pause(void) {
   if (!s_ringing || s_paused) {
-    return;
+    return false;
   }
   s_paused = true;
   if (s_ring_timer) {
     app_timer_cancel(s_ring_timer);
     s_ring_timer = NULL;
   }
+  bool cut_pulse = s_motor_timer != NULL;
+  prv_cancel_motor_timer();
   vibes_cancel();
-  APP_LOG(APP_LOG_LEVEL_INFO, "vibes: ring paused");
+  APP_LOG(APP_LOG_LEVEL_INFO, "vibes: ring paused%s", cut_pulse ? ", cut a playing pulse" : "");
+  return cut_pulse;
 }
 
 void vibes_ring_resume(void) {
