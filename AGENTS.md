@@ -158,6 +158,7 @@ resources/ - launcher icon
 tests/ - host tests: C tests of the pure watch modules (outside src/c/ so they stay out of the app build) and Node tests (*.test.js) of the phone code
 package.json - metadata, platforms, AppMessage keys, resources
 CHANGELOG.md - version history
+LICENSE - MIT
 AGENTS.md, CLAUDE.md - instructions for the coding agent
 screenshots/ - .pbw and store materials, not in the repository
 ```

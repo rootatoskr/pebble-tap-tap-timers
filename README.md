@@ -57,3 +57,7 @@ Host tests:
 make -C tests
 node --test tests/
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).
