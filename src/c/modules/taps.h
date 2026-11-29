@@ -6,11 +6,12 @@
 #define TAPS_IGNORE_AFTER_VIBE_MS 150
 #define TAPS_WINDOW_MS 700
 
-// Measured on the Pebble Time 2: lying still on a table, the motor produced no accel_tap event on
-// any alarm pattern, including 22 cycles of escalating {600, 200, 600}
-// (screenshots/dev/watch-logs/item1.log, item1-escalating.log). So taps during a vibration count;
-// the two-tap rule alone guards against stray taps. Set to true to ignore taps during a vibration
-// and for TAPS_IGNORE_AFTER_VIBE_MS after it again.
+// The firmware already drops tap events while the motor runs and for 500 ms after it stops
+// (PebbleOS pebble/services/accel_manager/service.c, prv_shake_caused_by_vibe and
+// ACCEL_VIBE_SHAKE_HOLDOFF_MS). On the Pebble Time 2 no tap reached the app during a vibration:
+// none lying still (screenshots/dev/watch-logs/item1.log, item1-escalating.log) and none from
+// 10 hand shakes during escalating (shake-escalating.log). So the app filter is redundant and off;
+// set to true to ignore taps during a vibration and TAPS_IGNORE_AFTER_VIBE_MS after it again.
 #define TAPS_IGNORE_DURING_VIBE false
 
 typedef enum {
