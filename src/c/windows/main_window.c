@@ -230,8 +230,10 @@ static void prv_select_click(MenuLayer *menu, MenuIndex *index, void *data) {
     prv_select_to_timer(slot);
     return;
   }
+  // On the watch a short press on "Custom" was tried first several times, so both presses open the
+  // editor.
   if (index->row == PRESET_COUNT) {
-    APP_LOG(APP_LOG_LEVEL_DEBUG, "main: Custom needs a long Select");
+    editor_window_push(prv_start);
     return;
   }
   if (prv_start(settings_get()->presets_min[index->row] * 60) == EDITOR_START_FULL) {
