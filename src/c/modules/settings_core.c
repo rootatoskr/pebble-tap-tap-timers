@@ -14,7 +14,7 @@ void settings_defaults(Settings *s) {
       .warn_lead = WARN_LEAD_1MIN,
       .ring_limit = RING_LIMIT_1MIN,
       .quiet_vibe = 0,
-      .shake_dismiss = 1,
+      .shake_dismiss = SHAKE_DISMISS_TWO,
       .last_custom_s = EDITOR_DEFAULT_S,
   };
   memcpy(s->presets_min, s_default_presets, sizeof(s_default_presets));
@@ -31,8 +31,9 @@ static bool field_valid(SettingsField field, int32_t v) {
     case SETTINGS_FIELD_RING_LIMIT:
       return v >= 0 && v < RING_LIMIT_COUNT;
     case SETTINGS_FIELD_QUIET_VIBE:
-    case SETTINGS_FIELD_SHAKE_DISMISS:
       return v == 0 || v == 1;
+    case SETTINGS_FIELD_SHAKE_DISMISS:
+      return v >= 0 && v < SHAKE_DISMISS_COUNT;
     default:
       return v >= 1 && v <= SETTINGS_PRESET_MAX_MIN;
   }

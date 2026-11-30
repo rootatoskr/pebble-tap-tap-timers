@@ -6,7 +6,12 @@
 // out of phase by about 450 ms, so differences of time_ms() values are not reliable intervals.
 
 void taps_reset(Taps *taps) {
-  *taps = (Taps){.ignore_during_vibe = TAPS_IGNORE_DURING_VIBE};
+  *taps = (Taps){.ignore_during_vibe = TAPS_IGNORE_DURING_VIBE, .mode = SHAKE_DISMISS_TWO};
+}
+
+void taps_set_mode(Taps *taps, uint8_t mode) {
+  taps->mode = mode;
+  taps->armed = false;
 }
 
 // The caller (re)arms one app_timer for the vibration length plus TAPS_IGNORE_AFTER_VIBE_MS and
@@ -20,10 +25,17 @@ void taps_vibe_quiet(Taps *taps) {
 }
 
 TapsResult taps_on_tap(Taps *taps) {
+  if (taps->mode == SHAKE_DISMISS_OFF) {
+    return TAPS_IGNORED;
+  }
   // Only when ignoring is on (see TAPS_IGNORE_DURING_VIBE): a tap during a vibration is dropped
   // and does not clear an armed first tap.
   if (taps->ignore_during_vibe && taps->vibe_busy) {
     return TAPS_IGNORED;
+  }
+  // One shake: the first tap that reaches the app dismisses, with no pause and no pair window.
+  if (taps->mode == SHAKE_DISMISS_ONE) {
+    return TAPS_DISMISS;
   }
   // The 700 ms window is the caller's app_timer: a tap that arrives before it fires is the
   // second tap; once it has fired, taps_window_expired() has disarmed and this tap starts a new pair.

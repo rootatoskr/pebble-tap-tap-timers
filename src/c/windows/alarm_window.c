@@ -157,24 +157,33 @@ static void prv_tap(AccelAxisType axis, int32_t direction) {
     s_pair_timer = app_timer_register(window_ms, prv_pair_expired, NULL);
     return;
   }
-  APP_LOG(APP_LOG_LEVEL_INFO, "taps: second tap axis=%d dir=%d, dismiss", (int)axis, (int)direction);
+  APP_LOG(APP_LOG_LEVEL_INFO, "taps: %s tap axis=%d dir=%d, dismiss",
+          s_taps.mode == SHAKE_DISMISS_ONE ? "one-shake" : "second", (int)axis, (int)direction);
   prv_cancel_timer(&s_pair_timer);
   prv_dismiss("shake");
   // Dismissing first stops the ring when nothing else rings; otherwise the paused cycle continues
-  // for the next timer of the queue.
+  // for the next timer of the queue. With one shake the cycle was never paused, and this does nothing.
   vibes_ring_resume();
   vibes_confirm();
 }
 
 // Taps are listened to only while this window is on screen and shaking is enabled in the settings.
 static void prv_update_taps(bool visible) {
-  bool want = visible && settings_get()->shake_dismiss;
+  uint8_t mode = settings_get()->shake_dismiss;
+  bool want = visible && mode != SHAKE_DISMISS_OFF;
+  if (want && s_tap_subscribed && s_taps.mode != mode) {
+    // One and two shakes switched from the phone while listening: drop a pending first tap.
+    prv_cancel_timer(&s_pair_timer);
+    vibes_ring_resume();
+    taps_set_mode(&s_taps, mode);
+  }
   if (want == s_tap_subscribed) {
     return;
   }
   s_tap_subscribed = want;
   if (want) {
     taps_reset(&s_taps);
+    taps_set_mode(&s_taps, mode);
     vibes_set_start_handler(prv_vibe_started);
     accel_tap_service_subscribe(prv_tap);
   } else {

@@ -37,6 +37,14 @@ typedef enum {
   RING_LIMIT_COUNT,
 } RingLimit;
 
+// 0 and 1 keep the meaning of the former on/off setting, so stored settings need no migration.
+typedef enum {
+  SHAKE_DISMISS_OFF,
+  SHAKE_DISMISS_TWO,
+  SHAKE_DISMISS_ONE,
+  SHAKE_DISMISS_COUNT,
+} ShakeDismiss;
+
 typedef struct {
   uint8_t version;
   uint8_t reserved;

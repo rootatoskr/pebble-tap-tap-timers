@@ -124,7 +124,7 @@ test('the page shows the settings it was given', function() {
   var page = runPage({settings: settings, loaded: true});
   assert.strictEqual(page.elements.alarmPattern.value, '3');
   assert.strictEqual(page.elements.quietVibe.checked, true);
-  assert.strictEqual(page.elements.shakeDismiss.checked, true);
+  assert.strictEqual(page.elements.shakeDismiss.value, '1');
   assert.deepStrictEqual(page.elements.presets.children.map(function(input) {
     return input.value;
   }), ['1', '3', '5', '10', '15', '25', '30', '60']);
@@ -134,7 +134,7 @@ test('Save returns the edited settings through pebblejs://close#', function() {
   var page = runPage({settings: logic.defaults(), loaded: true});
   page.elements.warnLead.value = '3';
   page.elements.warnLead.fire('change');
-  page.elements.shakeDismiss.checked = false;
+  page.elements.shakeDismiss.value = '0';
   page.elements.shakeDismiss.fire('change');
   var preset = page.elements.presets.children[7];
   preset.value = ' 90 ';
@@ -146,6 +146,35 @@ test('Save returns the edited settings through pebblejs://close#', function() {
   expected.presets[7] = 90;
   assert.deepStrictEqual(resultOf(page.location, 'pebblejs://close#'), expected);
   assert.deepStrictEqual(logic.parseResponse(decodeURIComponent(page.location.href.slice(17))), expected);
+});
+
+test('shake to dismiss is a choice of Off, One shake and Two shakes', function() {
+  var page = runPage({settings: logic.defaults(), loaded: true});
+  var options = page.elements.shakeDismiss.children.map(function(option) {
+    return [option.value, option.textContent];
+  });
+  assert.deepStrictEqual(options, [['0', 'Off'], ['2', 'One shake'], ['1', 'Two shakes']]);
+  // A stored 1 (the former "on") shows as Two shakes.
+  assert.strictEqual(page.elements.shakeDismiss.value, '1');
+  assert.strictEqual(options.filter(function(o) { return o[0] === page.elements.shakeDismiss.value; })[0][1],
+    'Two shakes');
+  page.elements.shakeDismiss.value = '2';
+  page.elements.shakeDismiss.fire('change');
+  page.elements.save.fire('click');
+  assert.strictEqual(resultOf(page.location, 'pebblejs://close#').shakeDismiss, 2);
+});
+
+test('the page shows a stored One shake', function() {
+  var settings = logic.defaults();
+  settings.shakeDismiss = 2;
+  var page = runPage({settings: settings, loaded: true});
+  assert.strictEqual(page.elements.shakeDismiss.value, '2');
+});
+
+test('the shake setting is a select, not a checkbox', function() {
+  var html = pageHtml({settings: logic.defaults(), loaded: true});
+  assert.ok(html.indexOf('<select id="shakeDismiss">') > 0);
+  assert.strictEqual(html.indexOf('type="checkbox" id="shakeDismiss"'), -1);
 });
 
 test('Save goes to return_to when the emulator passes one', function() {
@@ -184,10 +213,15 @@ test('a wrong preset blocks Save and names the preset', function() {
 
 test('every select has one option per value the watch accepts', function() {
   logic.FIELDS.forEach(function(field) {
-    if (page.OPTIONS[field.name]) {
-      assert.strictEqual(page.OPTIONS[field.name].length, field.max + 1, field.name);
+    var options = page.OPTIONS[field.name];
+    if (options) {
+      assert.strictEqual(options.length, field.max + 1, field.name);
+      var values = options.map(function(entry, index) {
+        return Array.isArray(entry) ? entry[0] : index;
+      }).sort();
+      assert.deepStrictEqual(values, options.map(function(entry, index) { return index; }), field.name);
     }
   });
   assert.deepStrictEqual(Object.keys(page.OPTIONS).sort(),
-    ['alarmPattern', 'ringLimit', 'warnLead', 'warnPattern']);
+    ['alarmPattern', 'ringLimit', 'shakeDismiss', 'warnLead', 'warnPattern']);
 });

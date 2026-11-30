@@ -87,12 +87,14 @@ var STRINGS = {
   save: 'Save'
 };
 
-// Value lists for the selects, in the order of the watch's enums.
+// Value lists for the selects, in the order of the watch's enums. An entry [value, label] sets the
+// value explicitly, so a list can show its options in another order than the enum.
 var OPTIONS = {
   alarmPattern: ['Short', 'Long', 'Double', 'Escalating'],
   warnPattern: ['Single pulse', 'Double pulse'],
   warnLead: ['Off', '30 seconds', '1 minute', '2 minutes'],
-  ringLimit: ['15 seconds', '30 seconds', '1 minute', 'Until dismissed']
+  ringLimit: ['15 seconds', '30 seconds', '1 minute', 'Until dismissed'],
+  shakeDismiss: [[0, 'Off'], [2, 'One shake'], [1, 'Two shakes']]
 };
 
 var BODY = [
@@ -104,8 +106,7 @@ var BODY = [
   '<label for="warnLead" data-t="warnLead"></label><select id="warnLead"></select>',
   '<label for="ringLimit" data-t="ringLimit"></label><select id="ringLimit"></select>',
   '<label class="choice"><input type="checkbox" id="quietVibe"><span data-t="quietVibe"></span></label>',
-  '<label class="choice"><input type="checkbox" id="shakeDismiss"><span data-t="shakeDismiss"></span>',
-  '</label>',
+  '<label for="shakeDismiss" data-t="shakeDismiss"></label><select id="shakeDismiss"></select>',
   '<h2 data-t="presets"></h2>',
   '<div id="preset-hint" class="hint"></div>',
   '<div id="presets" class="presets"></div>',
@@ -133,10 +134,10 @@ function pageMain() {
 
   Object.keys(OPTIONS).forEach(function(name) {
     var select = document.getElementById(name);
-    OPTIONS[name].forEach(function(label, value) {
+    OPTIONS[name].forEach(function(entry, index) {
       var option = document.createElement('option');
-      option.value = String(value);
-      option.textContent = label;
+      option.value = String(Array.isArray(entry) ? entry[0] : index);
+      option.textContent = Array.isArray(entry) ? entry[1] : entry;
       select.appendChild(option);
     });
     select.value = String(settings[name]);
@@ -145,7 +146,7 @@ function pageMain() {
     });
   });
 
-  ['quietVibe', 'shakeDismiss'].forEach(function(name) {
+  ['quietVibe'].forEach(function(name) {
     var box = document.getElementById(name);
     box.checked = settings[name] === 1;
     box.addEventListener('change', function() {

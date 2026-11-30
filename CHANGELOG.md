@@ -3,6 +3,7 @@
 ## 1.1.0 – 2026-11-30
 
 - No "Custom" row any more: a long Select on a preset opens the time editor with that preset's time (e.g. "10 min" opens at 0:10:00). A short Select on a preset still starts it, and a long Select on a timer still resets it.
+- Shake to dismiss has three choices: Off, One shake (the first shake dismisses at once) and Two shakes (as before, the default). The settings page shows them as a list; earlier settings keep their meaning.
 - After starting a timer, the main screen always scrolls to the new timer: also for the first timer, and for a timer started from the editor.
 
 ## 1.0.0 – 2026-11-29

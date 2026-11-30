@@ -3,6 +3,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "settings_core.h"
+
 // The caller measures both windows with app_timer and reports when they end.
 #define TAPS_IGNORE_AFTER_VIBE_MS 150
 #define TAPS_WINDOW_MS 700
@@ -25,9 +27,12 @@ typedef struct {
   bool vibe_busy;
   bool armed;
   bool ignore_during_vibe;
+  // A ShakeDismiss value: off, two taps (the default) or one tap.
+  uint8_t mode;
 } Taps;
 
 void taps_reset(Taps *taps);
+void taps_set_mode(Taps *taps, uint8_t mode);
 void taps_vibe_started(Taps *taps);
 void taps_vibe_quiet(Taps *taps);
 TapsResult taps_on_tap(Taps *taps);

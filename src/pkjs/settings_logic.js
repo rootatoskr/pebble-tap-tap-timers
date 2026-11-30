@@ -15,7 +15,8 @@ var FIELDS = [
   {name: 'warnLead', key: 'WARN_LEAD', max: 3, def: 2},
   {name: 'ringLimit', key: 'RING_LIMIT', max: 3, def: 2},
   {name: 'quietVibe', key: 'QUIET_VIBE', max: 1, def: 0},
-  {name: 'shakeDismiss', key: 'SHAKE_DISMISS', max: 1, def: 1}
+  // 0 = off, 1 = two shakes, 2 = one shake (1 is the former "on").
+  {name: 'shakeDismiss', key: 'SHAKE_DISMISS', max: 2, def: 1}
 ];
 var DEFAULT_PRESETS = [1, 3, 5, 10, 15, 25, 30, 60];
 

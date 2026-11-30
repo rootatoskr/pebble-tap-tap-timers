@@ -32,14 +32,15 @@ Alarm screen:
 - Up: +1 minute. Down: +5 minutes.
 - Long Select: restart the same timer.
 - Back: dismiss; on the last alarm, return to the watchface.
-- Shake twice: dismiss. The watch ignores shakes while it vibrates, so shake in the pause between pulses.
+- Shake: dismiss, once or twice as set in the settings. The watch ignores shakes while it vibrates, so shake in the pause between pulses.
 
 ## Settings
 
 Open the app's settings in the Pebble app on the phone:
 
 - alarm pattern, warning pattern, warning before the end, ring duration without reaction;
-- vibrate during Quiet Time, shake to dismiss;
+- vibrate during Quiet Time;
+- shake to dismiss: Off, One shake or Two shakes (the default);
 - the 8 presets, in whole minutes from 1 to 1439.
 
 ## Building

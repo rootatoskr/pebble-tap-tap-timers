@@ -139,7 +139,69 @@ static void test_cut_pulse_keeps_full_window_after_holdoff(void) {
   CHECK(counted == TAPS_WINDOW_MS - FIRMWARE_TAP_HOLDOFF_MS);
 }
 
+static void test_mode_defaults_to_two_shakes(void) {
+  Taps t;
+  taps_reset(&t);
+  CHECK(t.mode == SHAKE_DISMISS_TWO);
+  CHECK(SHAKE_DISMISS_OFF == 0 && SHAKE_DISMISS_TWO == 1 && SHAKE_DISMISS_ONE == 2);
+}
+
+static void test_mode_off_never_dismisses(void) {
+  Taps t;
+  taps_reset(&t);
+  taps_set_mode(&t, SHAKE_DISMISS_OFF);
+  for (int i = 0; i < 5; i++) {
+    CHECK(taps_on_tap(&t) == TAPS_IGNORED);
+  }
+  CHECK(!taps_window_expired(&t));
+}
+
+static void test_mode_one_first_tap_dismisses(void) {
+  Taps t;
+  taps_reset(&t);
+  taps_set_mode(&t, SHAKE_DISMISS_ONE);
+  CHECK(taps_on_tap(&t) == TAPS_DISMISS);
+  CHECK(!t.armed);
+  CHECK(!taps_window_expired(&t));
+  CHECK(taps_on_tap(&t) == TAPS_DISMISS);
+}
+
+static void test_mode_one_during_vibration(void) {
+  Taps t;
+  taps_reset(&t);
+  taps_set_mode(&t, SHAKE_DISMISS_ONE);
+  taps_vibe_started(&t);
+  CHECK(taps_on_tap(&t) == TAPS_DISMISS);
+  t.ignore_during_vibe = true;
+  CHECK(taps_on_tap(&t) == TAPS_IGNORED);
+  taps_vibe_quiet(&t);
+  CHECK(taps_on_tap(&t) == TAPS_DISMISS);
+}
+
+static void test_mode_two_needs_a_pair(void) {
+  Taps t;
+  taps_reset(&t);
+  taps_set_mode(&t, SHAKE_DISMISS_TWO);
+  CHECK(taps_on_tap(&t) == TAPS_FIRST);
+  CHECK(taps_on_tap(&t) == TAPS_DISMISS);
+}
+
+static void test_mode_change_drops_an_armed_tap(void) {
+  Taps t;
+  taps_reset(&t);
+  CHECK(taps_on_tap(&t) == TAPS_FIRST);
+  taps_set_mode(&t, SHAKE_DISMISS_TWO);
+  CHECK(!t.armed);
+  CHECK(taps_on_tap(&t) == TAPS_FIRST);
+}
+
 void run_taps_tests(void) {
+  RUN(test_mode_defaults_to_two_shakes);
+  RUN(test_mode_off_never_dismisses);
+  RUN(test_mode_one_first_tap_dismisses);
+  RUN(test_mode_one_during_vibration);
+  RUN(test_mode_two_needs_a_pair);
+  RUN(test_mode_change_drops_an_armed_tap);
   RUN(test_pair_window_without_cut_pulse);
   RUN(test_pair_window_after_cut_pulse);
   RUN(test_cut_pulse_keeps_full_window_after_holdoff);

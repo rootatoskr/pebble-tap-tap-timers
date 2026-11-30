@@ -78,6 +78,34 @@ static void test_settings_apply_out_of_range_keeps_current(void) {
   CHECK(s.shake_dismiss == 0);
 }
 
+// Off / two shakes / one shake; 0 and 1 mean what the old on/off setting meant.
+static void test_settings_shake_dismiss_three_values(void) {
+  Settings s;
+  settings_defaults(&s);
+  CHECK(s.shake_dismiss == SHAKE_DISMISS_TWO);
+  SettingsValue one = num(2);
+  CHECK(settings_apply(&s, SETTINGS_FIELD_SHAKE_DISMISS, &one) == SETTINGS_APPLY_CHANGED);
+  CHECK(s.shake_dismiss == SHAKE_DISMISS_ONE);
+  SettingsValue three = num(3);
+  CHECK(settings_apply(&s, SETTINGS_FIELD_SHAKE_DISMISS, &three) == SETTINGS_APPLY_OUT_OF_RANGE);
+  CHECK(s.shake_dismiss == SHAKE_DISMISS_ONE);
+  SettingsValue text_two = text("1");
+  CHECK(settings_apply(&s, SETTINGS_FIELD_SHAKE_DISMISS, &text_two) == SETTINGS_APPLY_CHANGED);
+  CHECK(s.shake_dismiss == SHAKE_DISMISS_TWO);
+  Settings stored;
+  settings_defaults(&stored);
+  stored.shake_dismiss = SHAKE_DISMISS_ONE;
+  Settings r;
+  settings_restore(&r, &stored, sizeof(stored));
+  CHECK(r.shake_dismiss == SHAKE_DISMISS_ONE);
+  stored.shake_dismiss = 3;
+  settings_restore(&r, &stored, sizeof(stored));
+  CHECK(r.shake_dismiss == SHAKE_DISMISS_TWO);
+  stored.shake_dismiss = 0;
+  settings_restore(&r, &stored, sizeof(stored));
+  CHECK(r.shake_dismiss == SHAKE_DISMISS_OFF);
+}
+
 static void test_settings_apply_text(void) {
   Settings s;
   settings_defaults(&s);
@@ -223,6 +251,7 @@ static void test_settings_to_seconds(void) {
 }
 
 void run_settings_core_tests(void) {
+  RUN(test_settings_shake_dismiss_three_values);
   RUN(test_settings_size);
   RUN(test_settings_defaults);
   RUN(test_settings_apply_valid_number);

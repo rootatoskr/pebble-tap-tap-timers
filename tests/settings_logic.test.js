@@ -63,6 +63,7 @@ test('isValid checks every field and preset', function() {
     function(s) { s.ringLimit = '2'; },
     function(s) { s.quietVibe = true; },
     function(s) { delete s.shakeDismiss; },
+    function(s) { s.shakeDismiss = 3; },
     function(s) { s.presets[0] = 0; },
     function(s) { s.presets[7] = 1440; },
     function(s) { s.presets.push(5); },
@@ -74,6 +75,12 @@ test('isValid checks every field and preset', function() {
     assert.strictEqual(logic.isValid(s), false);
   });
   assert.strictEqual(logic.isValid(null), false);
+  var one = logic.defaults();
+  one.shakeDismiss = 2;
+  assert.ok(logic.isValid(one));
+  var off = logic.defaults();
+  off.shakeDismiss = 0;
+  assert.ok(logic.isValid(off));
   var edge = logic.defaults();
   edge.presets[0] = 1;
   edge.presets[1] = 1439;
