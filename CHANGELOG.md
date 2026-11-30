@@ -3,7 +3,7 @@
 ## 1.1.0 – 2026-11-30
 
 - No "Custom" row any more: a long Select on a preset opens the time editor with that preset's time (e.g. "10 min" opens at 0:10:00). A short Select on a preset still starts it, and a long Select on a timer still resets it.
-- After starting a timer from the editor, the main screen scrolls to the new timer, as it does after a preset.
+- After starting a timer, the main screen always scrolls to the new timer: also for the first timer, and for a timer started from the editor.
 
 ## 1.0.0 – 2026-11-29
 

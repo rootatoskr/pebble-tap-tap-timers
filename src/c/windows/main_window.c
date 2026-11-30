@@ -170,7 +170,10 @@ static void prv_draw_row(GContext *ctx, const Layer *cell, MenuIndex *index, voi
   menu_cell_basic_draw(ctx, cell, title, NULL, NULL);
 }
 
-static void prv_select_to_timer(int slot, bool animated) {
+// Without animation: an animated scroll was lost both when the active section first appeared
+// (the first timer) and when it started in appear during the transition from the editor; the
+// selection moved but the list stayed where it was.
+static void prv_select_to_timer(int slot) {
   // While the editor covers this window the menu does not scroll, so the move waits for appear.
   if (window_stack_get_top_window() != s_window) {
     s_pending_select = slot;
@@ -179,7 +182,7 @@ static void prv_select_to_timer(int slot, bool animated) {
   int row = timers_core_display_row(s_order, s_active_count, slot);
   if (row >= 0) {
     menu_layer_set_selected_index(s_menu, (MenuIndex){.section = SECTION_ACTIVE, .row = (uint16_t)row},
-                                  MenuRowAlignCenter, animated);
+                                  MenuRowAlignCenter, false);
   }
 }
 
@@ -196,7 +199,7 @@ static int prv_start(uint32_t seconds) {
   }
   APP_LOG(APP_LOG_LEVEL_INFO, "main: started timer %d for %d s", slot, (int)seconds);
   prv_refresh();
-  prv_select_to_timer(slot, true);
+  prv_select_to_timer(slot);
   return slot;
 }
 
@@ -221,7 +224,7 @@ static void prv_select_click(MenuLayer *menu, MenuIndex *index, void *data) {
     }
     prv_refresh();
     // Pausing moves the timer below the running ones; the cursor follows it.
-    prv_select_to_timer(slot, true);
+    prv_select_to_timer(slot);
     return;
   }
   if (prv_start(settings_get()->presets_min[index->row] * 60) == EDITOR_START_FULL) {
@@ -297,9 +300,7 @@ static void prv_window_appear(Window *window) {
   if (s_pending_select >= 0) {
     int slot = s_pending_select;
     s_pending_select = -1;
-    // Without animation: an animated scroll started in appear, during the transition from the
-    // editor, was lost in the emulator; the selection moved but the list stayed where it was.
-    prv_select_to_timer(slot, false);
+    prv_select_to_timer(slot);
   }
 }
 
