@@ -165,8 +165,3 @@ void settings_set_change_handler(SettingsChangeHandler handler) {
   s_change_handler = handler;
 }
 
-void settings_remember_custom(uint32_t seconds) {
-  if (settings_set_last_custom(&s_settings, seconds)) {
-    storage_save_settings(&s_settings);
-  }
-}

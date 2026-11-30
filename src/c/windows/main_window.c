@@ -99,7 +99,7 @@ static uint16_t prv_num_sections(MenuLayer *menu, void *ctx) {
 }
 
 static uint16_t prv_num_rows(MenuLayer *menu, uint16_t section, void *ctx) {
-  return section == SECTION_ACTIVE ? (uint16_t)s_active_count : PRESET_COUNT + 1;
+  return section == SECTION_ACTIVE ? (uint16_t)s_active_count : PRESET_COUNT;
 }
 
 static int16_t prv_cell_height(MenuLayer *menu, MenuIndex *index, void *ctx) {
@@ -165,10 +165,6 @@ static void prv_draw_row(GContext *ctx, const Layer *cell, MenuIndex *index, voi
     prv_draw_active(ctx, cell, timers_get(s_order[index->row]));
     return;
   }
-  if (index->row == PRESET_COUNT) {
-    menu_cell_basic_draw(ctx, cell, "Custom", NULL, NULL);
-    return;
-  }
   char title[12];
   fmt_preset(title, sizeof(title), settings_get()->presets_min[index->row]);
   menu_cell_basic_draw(ctx, cell, title, NULL, NULL);
@@ -228,10 +224,6 @@ static void prv_select_click(MenuLayer *menu, MenuIndex *index, void *data) {
     prv_select_to_timer(slot, true);
     return;
   }
-  if (index->row == PRESET_COUNT) {
-    editor_window_push(prv_start);
-    return;
-  }
   if (prv_start(settings_get()->presets_min[index->row] * 60) == EDITOR_START_FULL) {
     prv_toast_show("Max 4 timers");
   }
@@ -254,7 +246,9 @@ static void prv_select_long_click(MenuLayer *menu, MenuIndex *index, void *data)
       vibes_confirm();
     }
     prv_refresh();
+    return;
   }
+  editor_window_push(prv_start, settings_get()->presets_min[index->row]);
 }
 
 static void prv_window_load(Window *window) {

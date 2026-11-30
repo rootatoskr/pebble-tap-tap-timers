@@ -116,7 +116,6 @@ static void prv_select(ClickRecognizerRef recognizer, void *context) {
   if (result == EDITOR_START_GUARDED) {
     return;
   }
-  settings_remember_custom(seconds);
   window_stack_remove(s_window, true);
 }
 
@@ -170,9 +169,9 @@ static void prv_window_unload(Window *window) {
   status_bar_layer_destroy(s_status_bar);
 }
 
-void editor_window_push(EditorStartHandler on_start) {
+void editor_window_push(EditorStartHandler on_start, uint16_t preset_min) {
   s_on_start = on_start;
-  editor_init(&s_editor, settings_get()->last_custom_s);
+  editor_init_from_preset(&s_editor, preset_min);
   if (!s_window) {
     s_window = window_create();
     window_set_click_config_provider(s_window, prv_click_config);

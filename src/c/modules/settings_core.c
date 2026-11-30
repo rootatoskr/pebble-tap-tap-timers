@@ -175,14 +175,6 @@ const char *settings_apply_result_name(SettingsApplyResult result) {
   }
 }
 
-bool settings_set_last_custom(Settings *s, uint32_t seconds) {
-  if (!last_custom_valid(seconds) || s->last_custom_s == seconds) {
-    return false;
-  }
-  s->last_custom_s = seconds;
-  return true;
-}
-
 int32_t settings_warn_lead_s(const Settings *s) {
   static const int32_t leads[WARN_LEAD_COUNT] = {0, 30, 60, 120};
   return s->warn_lead < WARN_LEAD_COUNT ? leads[s->warn_lead] : 60;

@@ -47,6 +47,8 @@ typedef struct {
   uint8_t quiet_vibe;
   uint8_t shake_dismiss;
   uint16_t presets_min[SETTINGS_PRESET_COUNT];
+  // Unused since 1.1.0 (there is no "Custom" row any more); kept so the blob stays 28 bytes
+  // with the same schema.
   uint32_t last_custom_s;
 } Settings;
 
@@ -89,6 +91,5 @@ bool settings_parse_number(const char *text, int32_t *out);
 SettingsApplyResult settings_apply(Settings *s, SettingsField field, const SettingsValue *value);
 const char *settings_apply_result_name(SettingsApplyResult result);
 int32_t settings_field_value(const Settings *s, SettingsField field);
-bool settings_set_last_custom(Settings *s, uint32_t seconds);
 int32_t settings_warn_lead_s(const Settings *s);
 int32_t settings_ring_limit_s(const Settings *s);

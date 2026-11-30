@@ -195,17 +195,6 @@ static void test_settings_restore_invalid_fields_fall_back(void) {
   CHECK(r.last_custom_s == EDITOR_DEFAULT_S);
 }
 
-static void test_settings_last_custom(void) {
-  Settings s;
-  settings_defaults(&s);
-  CHECK(settings_set_last_custom(&s, 90));
-  CHECK(s.last_custom_s == 90);
-  CHECK(!settings_set_last_custom(&s, 90));
-  CHECK(!settings_set_last_custom(&s, 0));
-  CHECK(!settings_set_last_custom(&s, EDITOR_MAX_S + 1));
-  CHECK(s.last_custom_s == 90);
-}
-
 static void test_settings_field_value(void) {
   Settings s;
   settings_defaults(&s);
@@ -247,7 +236,6 @@ void run_settings_core_tests(void) {
   RUN(test_settings_restore_roundtrip);
   RUN(test_settings_restore_bad_blob_is_defaults);
   RUN(test_settings_restore_invalid_fields_fall_back);
-  RUN(test_settings_last_custom);
   RUN(test_settings_field_value);
   RUN(test_settings_to_seconds);
 }
