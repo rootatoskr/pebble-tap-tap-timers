@@ -3,6 +3,7 @@
 ## 1.0.1 – 2026-11-30
 
 - The time editor opens on a short Select on "Custom" only; a long Select there does nothing.
+- After starting a timer from the editor, the main screen now scrolls to the new timer, as it does after a preset.
 
 ## 1.0.0 – 2026-11-29
 

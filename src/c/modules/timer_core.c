@@ -305,3 +305,13 @@ const char *timer_state_name(uint8_t state) {
       return "invalid";
   }
 }
+
+// Row of a timer slot in the display order from timers_core_display_order, or -1 if it is not listed.
+int timers_core_display_row(const uint8_t *order, int count, int slot) {
+  for (int i = 0; i < count; i++) {
+    if (order[i] == slot) {
+      return i;
+    }
+  }
+  return -1;
+}

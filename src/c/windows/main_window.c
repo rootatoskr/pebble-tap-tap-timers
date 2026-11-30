@@ -174,18 +174,16 @@ static void prv_draw_row(GContext *ctx, const Layer *cell, MenuIndex *index, voi
   menu_cell_basic_draw(ctx, cell, title, NULL, NULL);
 }
 
-static void prv_select_to_timer(int slot) {
+static void prv_select_to_timer(int slot, bool animated) {
   // While the editor covers this window the menu does not scroll, so the move waits for appear.
   if (window_stack_get_top_window() != s_window) {
     s_pending_select = slot;
     return;
   }
-  for (int i = 0; i < s_active_count; i++) {
-    if (s_order[i] == slot) {
-      menu_layer_set_selected_index(s_menu, (MenuIndex){.section = SECTION_ACTIVE, .row = (uint16_t)i},
-                                    MenuRowAlignCenter, true);
-      return;
-    }
+  int row = timers_core_display_row(s_order, s_active_count, slot);
+  if (row >= 0) {
+    menu_layer_set_selected_index(s_menu, (MenuIndex){.section = SECTION_ACTIVE, .row = (uint16_t)row},
+                                  MenuRowAlignCenter, animated);
   }
 }
 
@@ -202,7 +200,7 @@ static int prv_start(uint32_t seconds) {
   }
   APP_LOG(APP_LOG_LEVEL_INFO, "main: started timer %d for %d s", slot, (int)seconds);
   prv_refresh();
-  prv_select_to_timer(slot);
+  prv_select_to_timer(slot, true);
   return slot;
 }
 
@@ -227,7 +225,7 @@ static void prv_select_click(MenuLayer *menu, MenuIndex *index, void *data) {
     }
     prv_refresh();
     // Pausing moves the timer below the running ones; the cursor follows it.
-    prv_select_to_timer(slot);
+    prv_select_to_timer(slot, true);
     return;
   }
   if (index->row == PRESET_COUNT) {
@@ -305,7 +303,9 @@ static void prv_window_appear(Window *window) {
   if (s_pending_select >= 0) {
     int slot = s_pending_select;
     s_pending_select = -1;
-    prv_select_to_timer(slot);
+    // Without animation: an animated scroll started in appear, during the transition from the
+    // editor, was lost in the emulator; the selection moved but the list stayed where it was.
+    prv_select_to_timer(slot, false);
   }
 }
 

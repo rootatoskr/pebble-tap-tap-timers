@@ -302,6 +302,27 @@ static void test_display_order_ties_by_index(void) {
   CHECK(order[0] == 0 && order[1] == 2);
 }
 
+// A new timer that ends later than an older one is listed below it, so its row is not its slot.
+static void test_display_row_follows_the_order(void) {
+  Timer timers[TIMERS_MAX] = {{0}};
+  uint8_t order[TIMERS_MAX];
+  timer_start(&timers[0], 60, T0, &CFG);
+  timer_start(&timers[1], 300, T0, &CFG);
+  int n = timers_core_display_order(timers, TIMERS_MAX, order);
+  CHECK(timers_core_display_row(order, n, 1) == 1);
+  CHECK(timers_core_display_row(order, n, 0) == 0);
+  timer_start(&timers[2], 30, T0, &CFG);
+  n = timers_core_display_order(timers, TIMERS_MAX, order);
+  CHECK(timers_core_display_row(order, n, 2) == 0);
+  CHECK(timers_core_display_row(order, n, 0) == 1);
+  CHECK(timers_core_display_row(order, n, 1) == 2);
+  timer_toggle_pause(&timers[2], T0 + 5, &CFG);
+  n = timers_core_display_order(timers, TIMERS_MAX, order);
+  CHECK(timers_core_display_row(order, n, 2) == 2);
+  CHECK(timers_core_display_row(order, n, 3) == -1);
+  CHECK(timers_core_display_row(order, 0, 0) == -1);
+}
+
 static void test_next_change(void) {
   Timer timers[3] = {{0}, {0}, {0}};
   CHECK(timers_core_next_change(timers, 3, T0, &CFG) == -1);
@@ -431,6 +452,7 @@ void run_timer_core_tests(void) {
   RUN(test_restored_within_limit_rings_the_rest);
   RUN(test_display_order);
   RUN(test_display_order_ties_by_index);
+  RUN(test_display_row_follows_the_order);
   RUN(test_next_change);
   RUN(test_free_slot_and_mark_warned);
   RUN(test_new_lead_marks_inside_timers_silently);

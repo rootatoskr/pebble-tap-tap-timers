@@ -52,6 +52,7 @@ TimerTick timers_core_tick(Timer *timers, int count, int64_t now, const TimerCon
 int64_t timers_core_next_change(const Timer *timers, int count, int64_t now, const TimerConfig *cfg);
 int timers_core_ring_queue(const Timer *timers, int count, uint8_t *out);
 int timers_core_display_order(const Timer *timers, int count, uint8_t *out);
+int timers_core_display_row(const uint8_t *order, int count, int slot);
 int timers_core_dismiss_head(Timer *timers, int count, int *dismissed);
 bool timers_core_vibrating(const Timer *timers, int count);
 int timers_core_free_slot(const Timer *timers, int count);
