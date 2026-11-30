@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 – 2026-11-30
+
+- The time editor opens on a short Select on "Custom" only; a long Select there does nothing.
+
 ## 1.0.0 – 2026-11-29
 
 - Main screen: clock at the top, up to 4 timers started from 8 presets, each showing the remaining time and the end time (12h or 24h, as set on the watch). Select pauses and resumes a timer, a long Select resets it. Running timers are sorted by end time, paused ones follow. A fifth timer is refused with "Max 4 timers". A notice appears when an alarm may have been missed while the app was closed. Timers survive closing the app.

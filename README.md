@@ -23,7 +23,7 @@ Main screen:
 - Select on a preset: start a timer.
 - Select on a running timer: pause or resume it. On a ringing timer: open the alarm screen.
 - Long Select on a timer: reset it.
-- Select on "Custom": open the time editor (Up/Down change the value, Select moves to the next field and starts on the last one, Back goes back).
+- Select on "Custom": open the time editor (Up/Down change the value, Select moves to the next field and starts on the last one, Back goes back). A long Select on "Custom" does nothing.
 - Back: return to the watchface.
 
 Alarm screen:

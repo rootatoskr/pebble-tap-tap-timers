@@ -230,8 +230,6 @@ static void prv_select_click(MenuLayer *menu, MenuIndex *index, void *data) {
     prv_select_to_timer(slot);
     return;
   }
-  // On the watch a short press on "Custom" was tried first several times, so both presses open the
-  // editor.
   if (index->row == PRESET_COUNT) {
     editor_window_push(prv_start);
     return;
@@ -258,10 +256,6 @@ static void prv_select_long_click(MenuLayer *menu, MenuIndex *index, void *data)
       vibes_confirm();
     }
     prv_refresh();
-    return;
-  }
-  if (index->row == PRESET_COUNT) {
-    editor_window_push(prv_start);
   }
 }
 
