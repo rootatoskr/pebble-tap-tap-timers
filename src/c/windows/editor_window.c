@@ -169,9 +169,10 @@ static void prv_window_unload(Window *window) {
   status_bar_layer_destroy(s_status_bar);
 }
 
-void editor_window_push(EditorStartHandler on_start, uint16_t preset_min) {
+void editor_window_push(EditorStartHandler on_start) {
   s_on_start = on_start;
-  editor_init_from_preset(&s_editor, preset_min);
+  // Always opens at 0:00:00, whichever preset the long Select was on.
+  editor_init(&s_editor, 0);
   if (!s_window) {
     s_window = window_create();
     window_set_click_config_provider(s_window, prv_click_config);

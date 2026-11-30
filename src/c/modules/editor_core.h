@@ -25,7 +25,6 @@ typedef struct {
 } Editor;
 
 void editor_init(Editor *e, uint32_t seconds);
-void editor_init_from_preset(Editor *e, uint16_t preset_min);
 void editor_step(Editor *e, int delta);
 uint32_t editor_seconds(const Editor *e);
 EditorAction editor_select(Editor *e);

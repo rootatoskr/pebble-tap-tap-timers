@@ -11,18 +11,22 @@ static void test_editor_init_splits_fields(void) {
   CHECK(editor_seconds(&e) == 3723);
 }
 
-static void test_editor_init_from_preset(void) {
+// The editor always opens at 0:00:00 (editor_window_push calls editor_init(..., 0)); starting it
+// unchanged asks for a time, also when Select is pressed again on the last field.
+static void test_editor_opens_at_zero_and_needs_time(void) {
   Editor e;
-  editor_init_from_preset(&e, 10);
-  CHECK(e.values[EDITOR_FIELD_HOURS] == 0 && e.values[EDITOR_FIELD_MINUTES] == 10 && e.values[EDITOR_FIELD_SECONDS] == 0);
-  CHECK(editor_seconds(&e) == 600);
+  editor_init(&e, 0);
+  CHECK(e.values[EDITOR_FIELD_HOURS] == 0 && e.values[EDITOR_FIELD_MINUTES] == 0 && e.values[EDITOR_FIELD_SECONDS] == 0);
+  CHECK(editor_seconds(&e) == 0);
   CHECK(e.field == EDITOR_FIELD_HOURS);
-  editor_init_from_preset(&e, 1);
-  CHECK(editor_seconds(&e) == 60);
-  editor_init_from_preset(&e, 90);
-  CHECK(e.values[EDITOR_FIELD_HOURS] == 1 && e.values[EDITOR_FIELD_MINUTES] == 30 && e.values[EDITOR_FIELD_SECONDS] == 0);
-  editor_init_from_preset(&e, 1439);
-  CHECK(e.values[EDITOR_FIELD_HOURS] == 23 && e.values[EDITOR_FIELD_MINUTES] == 59 && e.values[EDITOR_FIELD_SECONDS] == 0);
+  CHECK(editor_select(&e) == EDITOR_STAY);
+  CHECK(editor_select(&e) == EDITOR_STAY);
+  CHECK(editor_select(&e) == EDITOR_NEEDS_TIME);
+  CHECK(editor_select(&e) == EDITOR_NEEDS_TIME);
+  CHECK(e.field == EDITOR_FIELD_SECONDS);
+  editor_step(&e, 1);
+  CHECK(editor_select(&e) == EDITOR_START);
+  CHECK(editor_seconds(&e) == 1);
 }
 
 static void test_editor_init_default_and_clamp(void) {
@@ -114,7 +118,7 @@ static void test_editor_back_walks_then_exits(void) {
 
 void run_editor_core_tests(void) {
   RUN(test_editor_init_splits_fields);
-  RUN(test_editor_init_from_preset);
+  RUN(test_editor_opens_at_zero_and_needs_time);
   RUN(test_editor_init_default_and_clamp);
   RUN(test_editor_hours_wrap);
   RUN(test_editor_minutes_and_seconds_wrap);

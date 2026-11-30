@@ -42,8 +42,3 @@ EditorAction editor_back(Editor *e) {
   e->field--;
   return EDITOR_STAY;
 }
-
-// A long Select on a preset opens the editor with that preset's time, e.g. "10 min" -> 0:10:00.
-void editor_init_from_preset(Editor *e, uint16_t preset_min) {
-  editor_init(e, (uint32_t)preset_min * 60);
-}

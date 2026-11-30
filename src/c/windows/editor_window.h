@@ -8,5 +8,5 @@
 // Starts a timer for the given seconds; returns its slot, EDITOR_START_FULL or EDITOR_START_GUARDED.
 typedef int (*EditorStartHandler)(uint32_t seconds);
 
-void editor_window_push(EditorStartHandler on_start, uint16_t preset_min);
+void editor_window_push(EditorStartHandler on_start);
 void editor_window_deinit(void);

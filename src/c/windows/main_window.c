@@ -251,7 +251,7 @@ static void prv_select_long_click(MenuLayer *menu, MenuIndex *index, void *data)
     prv_refresh();
     return;
   }
-  editor_window_push(prv_start, settings_get()->presets_min[index->row]);
+  editor_window_push(prv_start);
 }
 
 static void prv_window_load(Window *window) {

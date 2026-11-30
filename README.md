@@ -2,7 +2,7 @@ Unofficial remake of Two Tap Timers by Arney.
 
 # Tap Tap Timers
 
-A Pebble watchapp for several countdown timers at once: start one from a preset or adjust a preset's time, see when it ends, and get an alarm you can dismiss with a button or a shake. Written from scratch for the Pebble Time 2 (emery).
+A Pebble watchapp for several countdown timers at once: start one from a preset or set any time, see when it ends, and get an alarm you can dismiss with a button or a shake. Written from scratch for the Pebble Time 2 (emery).
 
 ## Features
 
@@ -23,7 +23,7 @@ Main screen:
 - Select on a preset: start a timer.
 - Select on a running timer: pause or resume it. On a ringing timer: open the alarm screen.
 - Long Select on a timer: reset it.
-- Long Select on a preset: open the time editor with that preset's time, e.g. "10 min" opens at 0:10:00 (Up/Down change the value, Select moves to the next field and starts on the last one, Back goes back).
+- Long Select on a preset: open the time editor at 0:00:00 (Up/Down change the value, Select moves to the next field and starts on the last one, Back goes back).
 - Back: return to the watchface.
 
 Alarm screen:
