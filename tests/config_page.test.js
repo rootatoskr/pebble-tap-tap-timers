@@ -171,6 +171,21 @@ test('the page shows a stored One shake', function() {
   assert.strictEqual(page.elements.shakeDismiss.value, '2');
 });
 
+test('exit when no timers is a choice of Off, 1 min, 2 min and 5 min', function() {
+  var page = runPage({settings: logic.defaults(), loaded: true});
+  var options = page.elements.idleExit.children.map(function(option) {
+    return [option.value, option.textContent];
+  });
+  assert.deepStrictEqual(options, [['1', 'Off'], ['2', '1 min'], ['0', '2 min'], ['3', '5 min']]);
+  // A stored 0 (also every blob from before 1.2.0) shows as 2 min.
+  assert.strictEqual(page.elements.idleExit.value, '0');
+  assert.strictEqual(options.filter(function(o) { return o[0] === page.elements.idleExit.value; })[0][1], '2 min');
+  page.elements.idleExit.value = '1';
+  page.elements.idleExit.fire('change');
+  page.elements.save.fire('click');
+  assert.strictEqual(resultOf(page.location, 'pebblejs://close#').idleExit, 1);
+});
+
 test('the shake setting is a select, not a checkbox', function() {
   var html = pageHtml({settings: logic.defaults(), loaded: true});
   assert.ok(html.indexOf('<select id="shakeDismiss">') > 0);
@@ -223,5 +238,5 @@ test('every select has one option per value the watch accepts', function() {
     }
   });
   assert.deepStrictEqual(Object.keys(page.OPTIONS).sort(),
-    ['alarmPattern', 'ringLimit', 'shakeDismiss', 'warnLead', 'warnPattern']);
+    ['alarmPattern', 'idleExit', 'ringLimit', 'shakeDismiss', 'warnLead', 'warnPattern']);
 });

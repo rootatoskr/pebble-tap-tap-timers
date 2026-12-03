@@ -13,7 +13,8 @@ var KEYS = {
   RING_LIMIT: 10011,
   QUIET_VIBE: 10012,
   SHAKE_DISMISS: 10013,
-  REQUEST_SETTINGS: 10014
+  REQUEST_SETTINGS: 10014,
+  IDLE_EXIT: 10015
 };
 
 // ``message_keys`` exists only inside the Pebble build; here it resolves to the numbers above.
@@ -135,7 +136,7 @@ test('saving sends only the changed fields', function() {
 test('saving without the watch settings sends every field', function() {
   var pebble = loadApp();
   pebble.handlers.webviewclosed({response: encodeURIComponent(JSON.stringify(logic.defaults()))});
-  assert.strictEqual(Object.keys(pebble.sent[0].message).length, 14);
+  assert.strictEqual(Object.keys(pebble.sent[0].message).length, 15);
 });
 
 test('nothing is sent when nothing changed or the page was closed', function() {
@@ -192,5 +193,5 @@ test('after giving up the next waiting message still goes', function() {
   pebble.timers[1].fn();
   pebble.sent[2].nack();
   assert.strictEqual(pebble.sent.length, 4);
-  assert.strictEqual(Object.keys(pebble.sent[3].message).length, 14);
+  assert.strictEqual(Object.keys(pebble.sent[3].message).length, 15);
 });

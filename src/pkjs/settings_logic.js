@@ -16,7 +16,9 @@ var FIELDS = [
   {name: 'ringLimit', key: 'RING_LIMIT', max: 3, def: 2},
   {name: 'quietVibe', key: 'QUIET_VIBE', max: 1, def: 0},
   // 0 = off, 1 = two shakes, 2 = one shake (1 is the former "on").
-  {name: 'shakeDismiss', key: 'SHAKE_DISMISS', max: 2, def: 1}
+  {name: 'shakeDismiss', key: 'SHAKE_DISMISS', max: 2, def: 1},
+  // 0 = 2 min (the default), 1 = off, 2 = 1 min, 3 = 5 min.
+  {name: 'idleExit', key: 'IDLE_EXIT', max: 3, def: 0}
 ];
 var DEFAULT_PRESETS = [1, 3, 5, 10, 15, 25, 30, 60];
 
@@ -107,6 +109,10 @@ function readStored(storage) {
   }
   try {
     var settings = JSON.parse(raw);
+    // Stored before 1.2.0, without the idle exit setting: it gets the default, the rest is kept.
+    if (settings && typeof settings === 'object' && settings.idleExit === undefined) {
+      settings.idleExit = 0;
+    }
     return isValid(settings) ? clean(settings) : null;
   } catch (e) {
     return null;

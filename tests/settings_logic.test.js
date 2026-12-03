@@ -12,7 +12,8 @@ var KEYS = {
   RING_LIMIT: 10011,
   QUIET_VIBE: 10012,
   SHAKE_DISMISS: 10013,
-  REQUEST_SETTINGS: 10014
+  REQUEST_SETTINGS: 10014,
+  IDLE_EXIT: 10015
 };
 
 function fakeStorage(initial) {
@@ -50,7 +51,8 @@ test('defaults match the watch defaults', function() {
     warnLead: 2,
     ringLimit: 2,
     quietVibe: 0,
-    shakeDismiss: 1
+    shakeDismiss: 1,
+    idleExit: 0
   });
   assert.ok(logic.isValid(logic.defaults()));
 });
@@ -64,6 +66,8 @@ test('isValid checks every field and preset', function() {
     function(s) { s.quietVibe = true; },
     function(s) { delete s.shakeDismiss; },
     function(s) { s.shakeDismiss = 3; },
+    function(s) { s.idleExit = 4; },
+    function(s) { s.idleExit = -1; },
     function(s) { s.presets[0] = 0; },
     function(s) { s.presets[7] = 1440; },
     function(s) { s.presets.push(5); },
@@ -98,7 +102,7 @@ test('changedMessage sends only the changed fields', function() {
 
 test('changedMessage sends everything when the watch settings are unknown', function() {
   var message = logic.changedMessage(null, logic.defaults(), KEYS);
-  assert.strictEqual(Object.keys(message).length, 14);
+  assert.strictEqual(Object.keys(message).length, 15);
   assert.strictEqual(message['10000'], 1);
   assert.strictEqual(message['10013'], 1);
 });
@@ -130,6 +134,36 @@ test('store and readStored keep only the known fields', function() {
   assert.deepStrictEqual(logic.readStored(storage), logic.defaults());
   assert.strictEqual(logic.readStored(fakeStorage()), null);
   assert.strictEqual(logic.readStored(fakeStorage({settings: '{broken'})), null);
+});
+
+test('idleExit accepts 0..3 and rejects 4', function() {
+  [0, 1, 2, 3].forEach(function(value) {
+    var s = logic.defaults();
+    s.idleExit = value;
+    assert.ok(logic.isValid(s), String(value));
+  });
+  var bad = logic.defaults();
+  bad.idleExit = 4;
+  assert.strictEqual(logic.isValid(bad), false);
+  assert.strictEqual(logic.parseResponse(JSON.stringify(bad)), null);
+});
+
+test('settings stored by 1.1.0 without idleExit read as 2 min, the rest kept', function() {
+  var old = {
+    presets: [2, 4, 6, 8, 10, 12, 14, 16],
+    alarmPattern: 3,
+    warnPattern: 1,
+    warnLead: 0,
+    ringLimit: 3,
+    quietVibe: 1,
+    shakeDismiss: 2
+  };
+  var storage = fakeStorage({settings: JSON.stringify(old), storageVersion: '1'});
+  logic.migrateStorage(storage);
+  var expected = Object.assign({}, old, {idleExit: 0});
+  assert.deepStrictEqual(logic.readStored(storage), expected);
+  var stored = Object.assign({}, old, {idleExit: 4});
+  assert.strictEqual(logic.readStored(fakeStorage({settings: JSON.stringify(stored)})), null);
 });
 
 test('migrateStorage sets the version and drops unreadable settings', function() {

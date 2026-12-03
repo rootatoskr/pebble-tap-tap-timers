@@ -1,7 +1,7 @@
 {
   "name": "pebble-tap-tap-timers",
   "author": "rootatoskr",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "license": "MIT",
   "keywords": ["pebble-app"],
   "private": true,
@@ -28,7 +28,8 @@
       "QUIET_VIBE",
       "SHAKE_DISMISS",
       "PRESETS[8]",
-      "REQUEST_SETTINGS"
+      "REQUEST_SETTINGS",
+      "IDLE_EXIT"
     ],
     "resources": {
       "media": [

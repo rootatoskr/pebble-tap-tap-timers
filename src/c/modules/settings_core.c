@@ -15,6 +15,7 @@ void settings_defaults(Settings *s) {
       .ring_limit = RING_LIMIT_1MIN,
       .quiet_vibe = 0,
       .shake_dismiss = SHAKE_DISMISS_TWO,
+      .idle_exit = IDLE_EXIT_2MIN,
       .last_custom_s = EDITOR_DEFAULT_S,
   };
   memcpy(s->presets_min, s_default_presets, sizeof(s_default_presets));
@@ -34,6 +35,8 @@ static bool field_valid(SettingsField field, int32_t v) {
       return v == 0 || v == 1;
     case SETTINGS_FIELD_SHAKE_DISMISS:
       return v >= 0 && v < SHAKE_DISMISS_COUNT;
+    case SETTINGS_FIELD_IDLE_EXIT:
+      return v >= 0 && v < IDLE_EXIT_COUNT;
     default:
       return v >= 1 && v <= SETTINGS_PRESET_MAX_MIN;
   }
@@ -53,6 +56,8 @@ int32_t settings_field_value(const Settings *s, SettingsField field) {
       return s->quiet_vibe;
     case SETTINGS_FIELD_SHAKE_DISMISS:
       return s->shake_dismiss;
+    case SETTINGS_FIELD_IDLE_EXIT:
+      return s->idle_exit;
     default:
       return s->presets_min[field - SETTINGS_FIELD_PRESET_0];
   }
@@ -77,6 +82,9 @@ static void field_set(Settings *s, SettingsField field, int32_t v) {
       break;
     case SETTINGS_FIELD_SHAKE_DISMISS:
       s->shake_dismiss = (uint8_t)v;
+      break;
+    case SETTINGS_FIELD_IDLE_EXIT:
+      s->idle_exit = (uint8_t)v;
       break;
     default:
       s->presets_min[field - SETTINGS_FIELD_PRESET_0] = (uint16_t)v;

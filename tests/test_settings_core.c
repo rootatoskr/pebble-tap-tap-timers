@@ -106,6 +106,60 @@ static void test_settings_shake_dismiss_three_values(void) {
   CHECK(r.shake_dismiss == SHAKE_DISMISS_OFF);
 }
 
+// 0 = 2 min (the default), 1 = off, 2 = 1 min, 3 = 5 min. A blob from 1.1.0 had this byte reserved
+// and 0, so it reads as the default with every other field kept.
+static void test_settings_idle_exit(void) {
+  Settings s;
+  settings_defaults(&s);
+  CHECK(s.idle_exit == IDLE_EXIT_2MIN);
+  CHECK(IDLE_EXIT_2MIN == 0 && IDLE_EXIT_OFF == 1 && IDLE_EXIT_1MIN == 2 && IDLE_EXIT_5MIN == 3);
+  SettingsValue off = num(1);
+  CHECK(settings_apply(&s, SETTINGS_FIELD_IDLE_EXIT, &off) == SETTINGS_APPLY_CHANGED);
+  CHECK(s.idle_exit == IDLE_EXIT_OFF);
+  CHECK(settings_field_value(&s, SETTINGS_FIELD_IDLE_EXIT) == 1);
+  SettingsValue four = num(4);
+  CHECK(settings_apply(&s, SETTINGS_FIELD_IDLE_EXIT, &four) == SETTINGS_APPLY_OUT_OF_RANGE);
+  CHECK(s.idle_exit == IDLE_EXIT_OFF);
+  SettingsValue five_min = text("3");
+  CHECK(settings_apply(&s, SETTINGS_FIELD_IDLE_EXIT, &five_min) == SETTINGS_APPLY_CHANGED);
+  CHECK(s.idle_exit == IDLE_EXIT_5MIN);
+
+  // The 1.1.0 layout byte for byte: version, reserved = 0, then the other fields.
+  uint8_t old[28];
+  memset(old, 0, sizeof(old));
+  old[0] = SETTINGS_VERSION;
+  old[1] = 0;
+  old[2] = ALARM_PATTERN_ESCALATING;
+  old[3] = WARN_PATTERN_DOUBLE;
+  old[4] = WARN_LEAD_2MIN;
+  old[5] = RING_LIMIT_15S;
+  old[6] = 1;
+  old[7] = SHAKE_DISMISS_ONE;
+  for (int i = 0; i < SETTINGS_PRESET_COUNT; i++) {
+    uint16_t m = (uint16_t)(7 + i);
+    memcpy(&old[8 + 2 * i], &m, sizeof(m));
+  }
+  Settings r;
+  settings_restore(&r, old, sizeof(old));
+  CHECK(r.idle_exit == IDLE_EXIT_2MIN);
+  CHECK(r.alarm_pattern == ALARM_PATTERN_ESCALATING);
+  CHECK(r.warn_pattern == WARN_PATTERN_DOUBLE);
+  CHECK(r.warn_lead == WARN_LEAD_2MIN);
+  CHECK(r.ring_limit == RING_LIMIT_15S);
+  CHECK(r.quiet_vibe == 1);
+  CHECK(r.shake_dismiss == SHAKE_DISMISS_ONE);
+  CHECK(r.presets_min[0] == 7 && r.presets_min[7] == 14);
+
+  Settings stored;
+  settings_defaults(&stored);
+  stored.idle_exit = IDLE_EXIT_5MIN;
+  settings_restore(&r, &stored, sizeof(stored));
+  CHECK(r.idle_exit == IDLE_EXIT_5MIN);
+  stored.idle_exit = 4;
+  settings_restore(&r, &stored, sizeof(stored));
+  CHECK(r.idle_exit == IDLE_EXIT_2MIN);
+}
+
 static void test_settings_apply_text(void) {
   Settings s;
   settings_defaults(&s);
@@ -252,6 +306,7 @@ static void test_settings_to_seconds(void) {
 
 void run_settings_core_tests(void) {
   RUN(test_settings_shake_dismiss_three_values);
+  RUN(test_settings_idle_exit);
   RUN(test_settings_size);
   RUN(test_settings_defaults);
   RUN(test_settings_apply_valid_number);

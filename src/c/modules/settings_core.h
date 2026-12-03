@@ -45,9 +45,18 @@ typedef enum {
   SHAKE_DISMISS_COUNT,
 } ShakeDismiss;
 
+// 0 is the default, so blobs from before 1.2.0, where this byte was reserved and 0, get it.
+typedef enum {
+  IDLE_EXIT_2MIN,
+  IDLE_EXIT_OFF,
+  IDLE_EXIT_1MIN,
+  IDLE_EXIT_5MIN,
+  IDLE_EXIT_COUNT,
+} IdleExit;
+
 typedef struct {
   uint8_t version;
-  uint8_t reserved;
+  uint8_t idle_exit;
   uint8_t alarm_pattern;
   uint8_t warn_pattern;
   uint8_t warn_lead;
@@ -68,6 +77,7 @@ typedef enum {
   SETTINGS_FIELD_RING_LIMIT,
   SETTINGS_FIELD_QUIET_VIBE,
   SETTINGS_FIELD_SHAKE_DISMISS,
+  SETTINGS_FIELD_IDLE_EXIT,
   SETTINGS_FIELD_PRESET_0,
   SETTINGS_FIELD_COUNT = SETTINGS_FIELD_PRESET_0 + SETTINGS_PRESET_COUNT,
 } SettingsField;

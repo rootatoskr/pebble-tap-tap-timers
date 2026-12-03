@@ -33,6 +33,11 @@ static void prv_exit(uint32_t delay_ms) {
   }
 }
 
+// Also used by the idle exit, so both ways out share one guard and the app leaves only once.
+void launch_exit(void) {
+  prv_exit(0);
+}
+
 void launch_init(void) {
   AppLaunchReason reason = launch_reason();
   APP_LOG(APP_LOG_LEVEL_INFO, "main: launch reason=%d", (int)reason);

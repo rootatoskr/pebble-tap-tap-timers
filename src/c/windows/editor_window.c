@@ -1,6 +1,7 @@
 #include "editor_window.h"
 
 #include "../modules/editor_core.h"
+#include "../modules/idle.h"
 #include "../modules/settings.h"
 #include "../modules/timers.h"
 
@@ -88,16 +89,19 @@ static void prv_fields_update(Layer *layer, GContext *ctx) {
 }
 
 static void prv_up(ClickRecognizerRef recognizer, void *context) {
+  idle_user_active();
   editor_step(&s_editor, 1);
   layer_mark_dirty(s_fields);
 }
 
 static void prv_down(ClickRecognizerRef recognizer, void *context) {
+  idle_user_active();
   editor_step(&s_editor, -1);
   layer_mark_dirty(s_fields);
 }
 
 static void prv_select(ClickRecognizerRef recognizer, void *context) {
+  idle_user_active();
   EditorAction action = editor_select(&s_editor);
   layer_mark_dirty(s_fields);
   if (action == EDITOR_NEEDS_TIME) {
@@ -120,6 +124,7 @@ static void prv_select(ClickRecognizerRef recognizer, void *context) {
 }
 
 static void prv_back(ClickRecognizerRef recognizer, void *context) {
+  idle_user_active();
   if (editor_back(&s_editor) == EDITOR_EXIT) {
     window_stack_remove(s_window, true);
     return;

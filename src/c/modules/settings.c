@@ -20,6 +20,7 @@ static uint32_t prv_key_for_field(SettingsField field) {
       MESSAGE_KEY_RING_LIMIT,
       MESSAGE_KEY_QUIET_VIBE,
       MESSAGE_KEY_SHAKE_DISMISS,
+      MESSAGE_KEY_IDLE_EXIT,
   };
   if (field < SETTINGS_FIELD_PRESET_0) {
     return keys[field];
@@ -122,9 +123,9 @@ static void prv_inbox_received(DictionaryIterator *iter, void *context) {
   }
   storage_save_settings(&s_settings);
   // Two lines: one APP_LOG line was cut after the seventh preset.
-  APP_LOG(APP_LOG_LEVEL_INFO, "settings: saved alarm=%d warn=%d lead=%d ring=%d quiet=%d shake=%d",
+  APP_LOG(APP_LOG_LEVEL_INFO, "settings: saved alarm=%d warn=%d lead=%d ring=%d quiet=%d shake=%d idle=%d",
           s_settings.alarm_pattern, s_settings.warn_pattern, s_settings.warn_lead, s_settings.ring_limit,
-          s_settings.quiet_vibe, s_settings.shake_dismiss);
+          s_settings.quiet_vibe, s_settings.shake_dismiss, s_settings.idle_exit);
   APP_LOG(APP_LOG_LEVEL_INFO, "settings: saved presets=%d,%d,%d,%d,%d,%d,%d,%d", s_settings.presets_min[0],
           s_settings.presets_min[1], s_settings.presets_min[2], s_settings.presets_min[3], s_settings.presets_min[4],
           s_settings.presets_min[5], s_settings.presets_min[6], s_settings.presets_min[7]);
@@ -141,8 +142,8 @@ void settings_init(void) {
   storage_load_settings(&s_settings);
   const uint32_t v = SETTINGS_MAX_VALUE_SIZE;
   const uint32_t i = sizeof(int32_t);
-  uint32_t inbox = dict_calc_buffer_size(SETTINGS_INBOX_TUPLES, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v);
-  uint32_t outbox = dict_calc_buffer_size(SETTINGS_FIELD_COUNT, i, i, i, i, i, i, i, i, i, i, i, i, i, i);
+  uint32_t inbox = dict_calc_buffer_size(SETTINGS_INBOX_TUPLES, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v, v);
+  uint32_t outbox = dict_calc_buffer_size(SETTINGS_FIELD_COUNT, i, i, i, i, i, i, i, i, i, i, i, i, i, i, i);
   app_message_register_inbox_received(prv_inbox_received);
   app_message_register_inbox_dropped(prv_inbox_dropped);
   app_message_register_outbox_failed(prv_outbox_failed);

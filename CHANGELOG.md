@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0 – 2026-12-03
+
+- Exit when no timers: with no timer running, paused or ringing and no button pressed for a while, the app returns to the watchface by itself. The setting offers Off, 1 min, 2 min (the default) and 5 min; any button on the main screen or in the editor starts the wait again. Earlier settings get 2 min and keep everything else.
+
 ## 1.1.0 – 2026-11-30
 
 - No "Custom" row any more: a long Select on any preset opens the time editor at 0:00:00. A short Select on a preset still starts it, and a long Select on a timer still resets it.
