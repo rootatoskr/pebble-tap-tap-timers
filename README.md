@@ -41,7 +41,7 @@ Open the app's settings in the Pebble app on the phone:
 - alarm pattern, warning pattern, warning before the end, ring duration without reaction;
 - vibrate during Quiet Time;
 - shake to dismiss: Off, One shake or Two shakes (the default);
-- exit when no timers: Off, 1 min, 2 min (the default) or 5 min without timers and button presses, then back to the watchface;
+- exit when no timers: Off, 1 min, 2 min (the default) or 5 min with no timer running, paused, ringing or overtime and no button pressed, then back to the watchface;
 - the 8 presets, in whole minutes from 1 to 1439.
 
 ## Building
