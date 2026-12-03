@@ -29,9 +29,9 @@ static void test_editor_opens_at_zero_and_needs_time(void) {
   CHECK(editor_seconds(&e) == 1);
 }
 
-static void test_editor_init_default_and_clamp(void) {
+static void test_editor_init_and_clamp(void) {
   Editor e;
-  editor_init(&e, EDITOR_DEFAULT_S);
+  editor_init(&e, 300);
   CHECK(editor_seconds(&e) == 300);
   CHECK(e.values[EDITOR_FIELD_MINUTES] == 5);
   editor_init(&e, EDITOR_MAX_S);
@@ -119,7 +119,7 @@ static void test_editor_back_walks_then_exits(void) {
 void run_editor_core_tests(void) {
   RUN(test_editor_init_splits_fields);
   RUN(test_editor_opens_at_zero_and_needs_time);
-  RUN(test_editor_init_default_and_clamp);
+  RUN(test_editor_init_and_clamp);
   RUN(test_editor_hours_wrap);
   RUN(test_editor_minutes_and_seconds_wrap);
   RUN(test_editor_step_touches_only_active_field);

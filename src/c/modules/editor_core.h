@@ -2,7 +2,6 @@
 
 #include <stdint.h>
 
-#define EDITOR_DEFAULT_S 300
 #define EDITOR_MAX_S (23 * 3600 + 59 * 60 + 59)
 
 typedef enum {
