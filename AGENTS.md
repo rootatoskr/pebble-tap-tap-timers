@@ -4,7 +4,7 @@ alwaysApply: true
 
 # pebble-tap-tap-timers
 
-Tap Tap Timers is a watchapp for Pebble Time 2 (emery): several countdown timers started from presets, with configurable vibration, a pre-end warning, shake-to-dismiss and full button control. Written in C with the Pebble SDK; the phone part is PebbleKit JS. Current version: 1.3.0, not released yet (the last tag is `v1.2.0`). Change history is in `CHANGELOG.md`.
+Tap Tap Timers is a watchapp for Pebble Time 2 (emery): several countdown timers started from presets, with configurable vibration, a pre-end warning, shake-to-dismiss and full button control. Written in C with the Pebble SDK; the phone part is PebbleKit JS. Current version: 1.3.0, released (tag `v1.3.0`). Change history is in `CHANGELOG.md`.
 
 Unofficial remake of Two Tap Timers by Arney: https://apps.repebble.com/two-tap-timers_c0609699094043b68b8bcfed. Written from scratch: do not copy or reproduce the original's code; its license is unknown.
 
