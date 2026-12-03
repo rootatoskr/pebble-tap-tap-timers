@@ -197,6 +197,10 @@ pebble logs --emulator emery
 
 For help on any command, add `--help`. Do not invent options that are not in `--help`.
 
+## Shell
+
+In this shell `cp` and `mv` are aliased to `cp -iv` and `mv -iv` (a plain `cp` or `mv` over an existing file waits for an answer and hangs a script), and `rm` to `trash-put`. In scripts use `command cp -f` / `command mv -f`, never plain `cp`/`mv` when overwriting.
+
 ## Checks after every change
 
 Do not stop at a successful build.
