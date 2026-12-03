@@ -54,6 +54,13 @@ typedef enum {
   IDLE_EXIT_COUNT,
 } IdleExit;
 
+// Any other stored value reads as light: the field held the last custom time in seconds before 1.3.0.
+typedef enum {
+  THEME_LIGHT,
+  THEME_DARK,
+  THEME_COUNT,
+} Theme;
+
 typedef struct {
   uint8_t version;
   uint8_t idle_exit;
@@ -64,9 +71,8 @@ typedef struct {
   uint8_t quiet_vibe;
   uint8_t shake_dismiss;
   uint16_t presets_min[SETTINGS_PRESET_COUNT];
-  // Unused since 1.1.0 (there is no "Custom" row any more); kept so the blob stays 28 bytes
-  // with the same schema.
-  uint32_t last_custom_s;
+  // The last custom time in seconds until 1.1.0; the theme since 1.3.0, same size and place.
+  uint32_t theme;
 } Settings;
 
 // Fields the phone can set; presets are consecutive, so PRESET_0 + i addresses preset i.
@@ -78,6 +84,7 @@ typedef enum {
   SETTINGS_FIELD_QUIET_VIBE,
   SETTINGS_FIELD_SHAKE_DISMISS,
   SETTINGS_FIELD_IDLE_EXIT,
+  SETTINGS_FIELD_THEME,
   SETTINGS_FIELD_PRESET_0,
   SETTINGS_FIELD_COUNT = SETTINGS_FIELD_PRESET_0 + SETTINGS_PRESET_COUNT,
 } SettingsField;

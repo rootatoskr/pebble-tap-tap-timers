@@ -9,4 +9,5 @@
 typedef int (*EditorStartHandler)(uint32_t seconds);
 
 void editor_window_push(EditorStartHandler on_start);
+void editor_window_apply_theme(void);
 void editor_window_deinit(void);

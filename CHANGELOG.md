@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0 – 2026-12-03
+
+- Dark theme: the settings page has a new Theme choice, Light (the default, the look so far) or Dark. Dark shows white text on black in every screen, with the selected row, the active editor field and messages in white, hints in light gray and a dark gray status bar. A change applies at once, also to an open editor or alarm screen.
+
 ## 1.2.0 – 2026-12-03
 
 - Exit when no timers: with no timer running, paused, ringing or overtime and no button pressed for a while, the app returns to the watchface by itself. The setting offers Off, 1 min, 2 min (the default) and 5 min; any button on the main screen or in the editor starts the wait again. Earlier settings get 2 min and keep everything else.

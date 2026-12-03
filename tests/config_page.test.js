@@ -186,6 +186,19 @@ test('exit when no timers is a choice of Off, 1 min, 2 min and 5 min', function(
   assert.strictEqual(resultOf(page.location, 'pebblejs://close#').idleExit, 1);
 });
 
+test('theme is a choice of Light and Dark', function() {
+  var page = runPage({settings: logic.defaults(), loaded: true});
+  var options = page.elements.theme.children.map(function(option) {
+    return [option.value, option.textContent];
+  });
+  assert.deepStrictEqual(options, [['0', 'Light'], ['1', 'Dark']]);
+  assert.strictEqual(page.elements.theme.value, '0');
+  page.elements.theme.value = '1';
+  page.elements.theme.fire('change');
+  page.elements.save.fire('click');
+  assert.strictEqual(resultOf(page.location, 'pebblejs://close#').theme, 1);
+});
+
 test('the shake setting is a select, not a checkbox', function() {
   var html = pageHtml({settings: logic.defaults(), loaded: true});
   assert.ok(html.indexOf('<select id="shakeDismiss">') > 0);
@@ -238,5 +251,5 @@ test('every select has one option per value the watch accepts', function() {
     }
   });
   assert.deepStrictEqual(Object.keys(page.OPTIONS).sort(),
-    ['alarmPattern', 'idleExit', 'ringLimit', 'shakeDismiss', 'warnLead', 'warnPattern']);
+    ['alarmPattern', 'idleExit', 'ringLimit', 'shakeDismiss', 'theme', 'warnLead', 'warnPattern']);
 });

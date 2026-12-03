@@ -7,6 +7,7 @@
 #include "modules/timers.h"
 #include "modules/vibes.h"
 #include "windows/alarm_window.h"
+#include "windows/editor_window.h"
 #include "windows/main_window.h"
 
 static TimerConfig prv_timer_config(void) {
@@ -14,11 +15,14 @@ static TimerConfig prv_timer_config(void) {
   return (TimerConfig){.warn_lead_s = settings_warn_lead_s(s), .ring_limit_s = settings_ring_limit_s(s)};
 }
 
-// New settings from the phone apply at once: the engine gets the new lead and ring limit, and the
-// main window redraws with the new presets.
+// New settings from the phone apply at once: the engine gets the new lead and ring limit, the
+// main window redraws with the new presets, and every loaded window takes the new theme.
 static void prv_settings_changed(void) {
   timers_set_config(prv_timer_config());
   main_window_reload();
+  main_window_apply_theme();
+  editor_window_apply_theme();
+  alarm_window_apply_theme();
   idle_update();
 }
 

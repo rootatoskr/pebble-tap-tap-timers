@@ -1,6 +1,5 @@
 #include <string.h>
 
-#include "editor_core.h"
 #include "settings_core.h"
 #include "timer_core.h"
 
@@ -16,7 +15,7 @@ void settings_defaults(Settings *s) {
       .quiet_vibe = 0,
       .shake_dismiss = SHAKE_DISMISS_TWO,
       .idle_exit = IDLE_EXIT_2MIN,
-      .last_custom_s = EDITOR_DEFAULT_S,
+      .theme = THEME_LIGHT,
   };
   memcpy(s->presets_min, s_default_presets, sizeof(s_default_presets));
 }
@@ -37,6 +36,8 @@ static bool field_valid(SettingsField field, int32_t v) {
       return v >= 0 && v < SHAKE_DISMISS_COUNT;
     case SETTINGS_FIELD_IDLE_EXIT:
       return v >= 0 && v < IDLE_EXIT_COUNT;
+    case SETTINGS_FIELD_THEME:
+      return v >= 0 && v < THEME_COUNT;
     default:
       return v >= 1 && v <= SETTINGS_PRESET_MAX_MIN;
   }
@@ -58,6 +59,8 @@ int32_t settings_field_value(const Settings *s, SettingsField field) {
       return s->shake_dismiss;
     case SETTINGS_FIELD_IDLE_EXIT:
       return s->idle_exit;
+    case SETTINGS_FIELD_THEME:
+      return s->theme <= INT32_MAX ? (int32_t)s->theme : -1;
     default:
       return s->presets_min[field - SETTINGS_FIELD_PRESET_0];
   }
@@ -86,14 +89,13 @@ static void field_set(Settings *s, SettingsField field, int32_t v) {
     case SETTINGS_FIELD_IDLE_EXIT:
       s->idle_exit = (uint8_t)v;
       break;
+    case SETTINGS_FIELD_THEME:
+      s->theme = (uint32_t)v;
+      break;
     default:
       s->presets_min[field - SETTINGS_FIELD_PRESET_0] = (uint16_t)v;
       break;
   }
-}
-
-static bool last_custom_valid(uint32_t seconds) {
-  return seconds >= 1 && seconds <= EDITOR_MAX_S;
 }
 
 void settings_restore(Settings *s, const void *blob, int len) {
@@ -112,9 +114,6 @@ void settings_restore(Settings *s, const void *blob, int len) {
     if (field_valid((SettingsField)f, v)) {
       field_set(s, (SettingsField)f, v);
     }
-  }
-  if (last_custom_valid(stored.last_custom_s)) {
-    s->last_custom_s = stored.last_custom_s;
   }
 }
 

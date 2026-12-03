@@ -1,6 +1,5 @@
 #include <string.h>
 
-#include "editor_core.h"
 #include "runner.h"
 #include "settings_core.h"
 #include "timer_core.h"
@@ -31,7 +30,7 @@ static void test_settings_defaults(void) {
   CHECK(s.shake_dismiss == 1);
   const uint16_t presets[] = {1, 3, 5, 10, 15, 25, 30, 60};
   CHECK(memcmp(s.presets_min, presets, sizeof(presets)) == 0);
-  CHECK(s.last_custom_s == EDITOR_DEFAULT_S);
+  CHECK(s.theme == THEME_LIGHT);
 }
 
 static void test_settings_apply_valid_number(void) {
@@ -160,6 +159,38 @@ static void test_settings_idle_exit(void) {
   CHECK(r.idle_exit == IDLE_EXIT_2MIN);
 }
 
+// 0 = light, 1 = dark. Before 1.3.0 the field held the last custom time in seconds, so a stored 0,
+// 300 or any other leftover reads as light.
+static void test_settings_theme(void) {
+  Settings stored;
+  settings_defaults(&stored);
+  stored.alarm_pattern = ALARM_PATTERN_LONG;
+  Settings r;
+  const uint32_t light[] = {0, 300, 86399, 0xFFFFFFFFu, 2};
+  for (unsigned i = 0; i < sizeof(light) / sizeof(light[0]); i++) {
+    stored.theme = light[i];
+    settings_restore(&r, &stored, sizeof(stored));
+    CHECK(r.theme == THEME_LIGHT);
+    CHECK(r.alarm_pattern == ALARM_PATTERN_LONG);
+  }
+  stored.theme = 1;
+  settings_restore(&r, &stored, sizeof(stored));
+  CHECK(r.theme == THEME_DARK);
+
+  Settings s;
+  settings_defaults(&s);
+  SettingsValue dark = num(1);
+  CHECK(settings_apply(&s, SETTINGS_FIELD_THEME, &dark) == SETTINGS_APPLY_CHANGED);
+  CHECK(s.theme == THEME_DARK);
+  CHECK(settings_field_value(&s, SETTINGS_FIELD_THEME) == 1);
+  SettingsValue two = num(2);
+  CHECK(settings_apply(&s, SETTINGS_FIELD_THEME, &two) == SETTINGS_APPLY_OUT_OF_RANGE);
+  CHECK(s.theme == THEME_DARK);
+  SettingsValue light_text = text("0");
+  CHECK(settings_apply(&s, SETTINGS_FIELD_THEME, &light_text) == SETTINGS_APPLY_CHANGED);
+  CHECK(s.theme == THEME_LIGHT);
+}
+
 static void test_settings_apply_text(void) {
   Settings s;
   settings_defaults(&s);
@@ -235,7 +266,7 @@ static void test_settings_restore_roundtrip(void) {
   settings_defaults(&s);
   s.alarm_pattern = ALARM_PATTERN_ESCALATING;
   s.presets_min[3] = 90;
-  s.last_custom_s = 4321;
+  s.theme = THEME_DARK;
   uint8_t blob[sizeof(Settings)];
   memcpy(blob, &s, sizeof(s));
   Settings r;
@@ -266,7 +297,7 @@ static void test_settings_restore_invalid_fields_fall_back(void) {
   s.presets_min[0] = 0;
   s.presets_min[1] = 2000;
   s.presets_min[2] = 7;
-  s.last_custom_s = EDITOR_MAX_S + 1;
+  s.theme = 7;
   Settings r;
   settings_restore(&r, &s, (int)sizeof(s));
   CHECK(r.alarm_pattern == ALARM_PATTERN_DOUBLE);
@@ -274,7 +305,7 @@ static void test_settings_restore_invalid_fields_fall_back(void) {
   CHECK(r.presets_min[0] == 1);
   CHECK(r.presets_min[1] == 3);
   CHECK(r.presets_min[2] == 7);
-  CHECK(r.last_custom_s == EDITOR_DEFAULT_S);
+  CHECK(r.theme == THEME_LIGHT);
 }
 
 static void test_settings_field_value(void) {
@@ -307,6 +338,7 @@ static void test_settings_to_seconds(void) {
 void run_settings_core_tests(void) {
   RUN(test_settings_shake_dismiss_three_values);
   RUN(test_settings_idle_exit);
+  RUN(test_settings_theme);
   RUN(test_settings_size);
   RUN(test_settings_defaults);
   RUN(test_settings_apply_valid_number);

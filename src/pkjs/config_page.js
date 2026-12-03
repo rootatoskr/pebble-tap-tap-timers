@@ -82,6 +82,7 @@ var STRINGS = {
   shakeDismiss: 'Shake to dismiss the alarm',
   general: 'General',
   idleExit: 'Exit when no timers',
+  theme: 'Theme',
   presets: 'Presets, minutes',
   presetHint: 'Whole minutes from {0} to {1}.',
   presetBad: 'Preset {0}: enter whole minutes from {1} to {2}.',
@@ -97,7 +98,8 @@ var OPTIONS = {
   warnLead: ['Off', '30 seconds', '1 minute', '2 minutes'],
   ringLimit: ['15 seconds', '30 seconds', '1 minute', 'Until dismissed'],
   shakeDismiss: [[0, 'Off'], [2, 'One shake'], [1, 'Two shakes']],
-  idleExit: [[1, 'Off'], [2, '1 min'], [0, '2 min'], [3, '5 min']]
+  idleExit: [[1, 'Off'], [2, '1 min'], [0, '2 min'], [3, '5 min']],
+  theme: [[0, 'Light'], [1, 'Dark']]
 };
 
 var BODY = [
@@ -112,6 +114,7 @@ var BODY = [
   '<label for="shakeDismiss" data-t="shakeDismiss"></label><select id="shakeDismiss"></select>',
   '<h2 data-t="general"></h2>',
   '<label for="idleExit" data-t="idleExit"></label><select id="idleExit"></select>',
+  '<label for="theme" data-t="theme"></label><select id="theme"></select>',
   '<h2 data-t="presets"></h2>',
   '<div id="preset-hint" class="hint"></div>',
   '<div id="presets" class="presets"></div>',

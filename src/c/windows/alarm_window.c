@@ -4,6 +4,7 @@
 #include "../modules/launch.h"
 #include "../modules/settings.h"
 #include "../modules/taps.h"
+#include "../modules/theme.h"
 #include "../modules/timers.h"
 #include "../modules/vibes.h"
 
@@ -73,7 +74,8 @@ static void prv_content_update(Layer *layer, GContext *ctx) {
   }
   const Timer *t = timers_get(slot);
   int16_t w = b.size.w - HINT_W - 4;
-  graphics_context_set_text_color(ctx, GColorBlack);
+  const ThemePalette *p = theme_get();
+  graphics_context_set_text_color(ctx, p->fg);
 
   char title[24];
   prv_title(title, sizeof(title), t->duration_s);
@@ -91,6 +93,7 @@ static void prv_content_update(Layer *layer, GContext *ctx) {
                        GTextOverflowModeFill, GTextAlignmentCenter, NULL);
   }
 
+  graphics_context_set_text_color(ctx, p->secondary);
   if (s_queue_count > 1) {
     char more[24];
     snprintf(more, sizeof(more), "+%d more", s_queue_count - 1);
@@ -257,6 +260,7 @@ static void prv_window_load(Window *window) {
       GRect(0, STATUS_BAR_LAYER_HEIGHT, bounds.size.w, bounds.size.h - STATUS_BAR_LAYER_HEIGHT));
   layer_set_update_proc(s_content, prv_content_update);
   layer_add_child(root, s_content);
+  alarm_window_apply_theme();
 }
 
 static void prv_window_appear(Window *window) {
@@ -316,6 +320,16 @@ void alarm_window_reload(void) {
   // A shake setting changed from the phone while the alarm is on screen applies at once.
   prv_update_taps(window_stack_get_top_window() == s_window);
   layer_mark_dirty(s_content);
+}
+
+// Also called when the theme changes from the phone, so an open window recolors at once.
+void alarm_window_apply_theme(void) {
+  if (!s_content) {
+    return;
+  }
+  window_set_background_color(s_window, theme_get()->bg);
+  theme_apply_status_bar(s_status_bar);
+  layer_mark_dirty(window_get_root_layer(s_window));
 }
 
 void alarm_window_deinit(void) {

@@ -4,6 +4,7 @@
 #include "../modules/idle.h"
 #include "../modules/launch.h"
 #include "../modules/settings.h"
+#include "../modules/theme.h"
 #include "../modules/timers.h"
 #include "../modules/vibes.h"
 #include "alarm_window.h"
@@ -19,10 +20,6 @@
 #define ARROW_W 14
 #define ARROW_H 9
 #define ARROW_GAP 4
-#define COLOR_NORMAL_BG GColorWhite
-#define COLOR_NORMAL_FG GColorBlack
-#define COLOR_HIGHLIGHT_BG GColorBlack
-#define COLOR_HIGHLIGHT_FG GColorWhite
 
 enum {
   SECTION_ACTIVE,
@@ -116,7 +113,7 @@ static void prv_draw_header(GContext *ctx, const Layer *cell, uint16_t section, 
     return;
   }
   GRect b = layer_get_bounds(cell);
-  graphics_context_set_text_color(ctx, GColorBlack);
+  graphics_context_set_text_color(ctx, theme_get()->fg);
   graphics_draw_text(ctx, "Alarm may have been missed", fonts_get_system_font(FONT_KEY_GOTHIC_18),
                      GRect(4, 0, b.size.w - 8, b.size.h), GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter,
                      NULL);
@@ -155,7 +152,8 @@ static void prv_draw_active(GContext *ctx, const Layer *cell, const Timer *t) {
                                                        GTextAlignmentRight);
     int16_t x = right_box.origin.x + right_box.size.w - text.w - ARROW_GAP - ARROW_W;
     int16_t y = right_box.origin.y + 7;
-    graphics_context_set_fill_color(ctx, menu_cell_layer_is_highlighted(cell) ? COLOR_HIGHLIGHT_FG : COLOR_NORMAL_FG);
+    const ThemePalette *p = theme_get();
+    graphics_context_set_fill_color(ctx, menu_cell_layer_is_highlighted(cell) ? p->highlight_fg : p->fg);
     gpath_move_to(s_arrow, GPoint(x, y));
     gpath_draw_filled(ctx, s_arrow);
   }
@@ -282,20 +280,17 @@ static void prv_window_load(Window *window) {
       .select_long_click = prv_select_long_click,
       .selection_changed = prv_selection_changed,
   });
-  menu_layer_set_normal_colors(s_menu, COLOR_NORMAL_BG, COLOR_NORMAL_FG);
-  menu_layer_set_highlight_colors(s_menu, COLOR_HIGHLIGHT_BG, COLOR_HIGHLIGHT_FG);
   menu_layer_set_click_config_onto_window(s_menu, window);
   s_arrow = gpath_create(&s_arrow_info);
   layer_add_child(root, menu_layer_get_layer(s_menu));
 
   s_toast = text_layer_create(GRect(0, bounds.size.h - TOAST_H, bounds.size.w, TOAST_H));
-  text_layer_set_background_color(s_toast, GColorBlack);
-  text_layer_set_text_color(s_toast, GColorWhite);
   text_layer_set_font(s_toast, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD));
   text_layer_set_text_alignment(s_toast, GTextAlignmentCenter);
   layer_set_hidden(text_layer_get_layer(s_toast), true);
   layer_add_child(root, text_layer_get_layer(s_toast));
 
+  main_window_apply_theme();
   prv_refresh();
 }
 
@@ -338,6 +333,20 @@ void main_window_push(void) {
     });
   }
   window_stack_push(s_window, true);
+}
+
+// Also called when the theme changes from the phone, so an open window recolors at once.
+void main_window_apply_theme(void) {
+  if (!s_menu) {
+    return;
+  }
+  const ThemePalette *p = theme_get();
+  window_set_background_color(s_window, p->bg);
+  theme_apply_status_bar(s_status_bar);
+  menu_layer_set_normal_colors(s_menu, p->bg, p->fg);
+  menu_layer_set_highlight_colors(s_menu, p->highlight_bg, p->highlight_fg);
+  theme_apply_toast(s_toast);
+  layer_mark_dirty(window_get_root_layer(s_window));
 }
 
 void main_window_reload(void) {

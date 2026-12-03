@@ -13,7 +13,8 @@ var KEYS = {
   QUIET_VIBE: 10012,
   SHAKE_DISMISS: 10013,
   REQUEST_SETTINGS: 10014,
-  IDLE_EXIT: 10015
+  IDLE_EXIT: 10015,
+  THEME: 10016
 };
 
 function fakeStorage(initial) {
@@ -52,7 +53,8 @@ test('defaults match the watch defaults', function() {
     ringLimit: 2,
     quietVibe: 0,
     shakeDismiss: 1,
-    idleExit: 0
+    idleExit: 0,
+    theme: 0
   });
   assert.ok(logic.isValid(logic.defaults()));
 });
@@ -68,6 +70,7 @@ test('isValid checks every field and preset', function() {
     function(s) { s.shakeDismiss = 3; },
     function(s) { s.idleExit = 4; },
     function(s) { s.idleExit = -1; },
+    function(s) { s.theme = 2; },
     function(s) { s.presets[0] = 0; },
     function(s) { s.presets[7] = 1440; },
     function(s) { s.presets.push(5); },
@@ -102,7 +105,7 @@ test('changedMessage sends only the changed fields', function() {
 
 test('changedMessage sends everything when the watch settings are unknown', function() {
   var message = logic.changedMessage(null, logic.defaults(), KEYS);
-  assert.strictEqual(Object.keys(message).length, 15);
+  assert.strictEqual(Object.keys(message).length, 16);
   assert.strictEqual(message['10000'], 1);
   assert.strictEqual(message['10013'], 1);
 });
@@ -160,10 +163,43 @@ test('settings stored by 1.1.0 without idleExit read as 2 min, the rest kept', f
   };
   var storage = fakeStorage({settings: JSON.stringify(old), storageVersion: '1'});
   logic.migrateStorage(storage);
-  var expected = Object.assign({}, old, {idleExit: 0});
+  var expected = Object.assign({}, old, {idleExit: 0, theme: 0});
   assert.deepStrictEqual(logic.readStored(storage), expected);
   var stored = Object.assign({}, old, {idleExit: 4});
   assert.strictEqual(logic.readStored(fakeStorage({settings: JSON.stringify(stored)})), null);
+});
+
+test('theme accepts 0 and 1 and rejects 2', function() {
+  var dark = logic.defaults();
+  dark.theme = 1;
+  assert.ok(logic.isValid(dark));
+  var bad = logic.defaults();
+  bad.theme = 2;
+  assert.strictEqual(logic.isValid(bad), false);
+  assert.strictEqual(logic.parseResponse(JSON.stringify(bad)), null);
+  assert.strictEqual(logic.fromPayload(watchPayload(bad, false), KEYS), null);
+});
+
+test('settings stored by 1.2.0 without theme read as light, the rest kept', function() {
+  var old = logic.defaults();
+  delete old.theme;
+  old.idleExit = 3;
+  old.presets[2] = 77;
+  var storage = fakeStorage({settings: JSON.stringify(old), storageVersion: '1'});
+  logic.migrateStorage(storage);
+  assert.deepStrictEqual(logic.readStored(storage), Object.assign({}, old, {theme: 0}));
+});
+
+test('the full watch answer has 16 fields, theme included', function() {
+  var s = logic.defaults();
+  s.theme = 1;
+  var payload = watchPayload(s, true);
+  assert.strictEqual(Object.keys(payload).length, 16);
+  assert.strictEqual(payload.THEME, 1);
+  assert.deepStrictEqual(logic.fromPayload(payload, KEYS), s);
+  var numbered = watchPayload(s, false);
+  assert.strictEqual(Object.keys(numbered).length, 16);
+  assert.strictEqual(numbered['10016'], 1);
 });
 
 test('migrateStorage sets the version and drops unreadable settings', function() {
