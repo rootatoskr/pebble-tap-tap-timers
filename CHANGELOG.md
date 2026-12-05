@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0 – 2026-12-05
+
+- New launcher and store icon: a single stopwatch.
+
 ## 1.3.0 – 2026-12-03
 
 - Dark theme: the settings page has a new Theme choice, Light (the default, the look so far) or Dark. Dark shows white text on black in every screen, with the selected row, the active editor field and messages in white, hints in light gray and a dark gray status bar. A change applies at once, also to an open editor or alarm screen.

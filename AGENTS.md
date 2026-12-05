@@ -4,7 +4,7 @@ alwaysApply: true
 
 # pebble-tap-tap-timers
 
-Tap Tap Timers is a watchapp for Pebble Time 2 (emery): several countdown timers started from presets, with configurable vibration, a pre-end warning, shake-to-dismiss and full button control. Written in C with the Pebble SDK; the phone part is PebbleKit JS. Current version: 1.3.0, released (tag `v1.3.0`). Change history is in `CHANGELOG.md`.
+Tap Tap Timers is a watchapp for Pebble Time 2 (emery): several countdown timers started from presets, with configurable vibration, a pre-end warning, shake-to-dismiss and full button control. Written in C with the Pebble SDK; the phone part is PebbleKit JS. Current version: 1.4.0, not released yet (the last tag is `v1.3.0`). Change history is in `CHANGELOG.md`.
 
 Unofficial remake of Two Tap Timers by Arney: https://apps.repebble.com/two-tap-timers_c0609699094043b68b8bcfed. Written from scratch: do not copy or reproduce the original's code; its license is unknown.
 
@@ -253,6 +253,7 @@ Do not keep `pebble logs` or `--logs` open on the real watch longer than needed:
 ## Release
 
 - The version is in `package.json` (`version`), together with a section in `CHANGELOG.md`.
+- `version` is always major.minor.0 – the patch part must stay 0; any release bumps minor or major.
 - Tag `vX.Y.Z` (annotated, "Version X.Y.Z") goes on the commit the `.pbw` was built from, after the user has checked it on the real watch.
 - The `.pbw` (`screenshots/tap-tap-timers-X.Y.Z.pbw`) and store materials (screenshots, description, release notes, icons, banner) live in `screenshots/`, which is in `.gitignore`.
 - Store materials: screenshots exactly 200×228 (GIF allowed), banner 720×320 PNG/JPEG, icons 80 and 144. The store description and README start with the line "Unofficial remake of Two Tap Timers by Arney."
