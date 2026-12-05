@@ -130,7 +130,7 @@ Required design:
 
 - The "→" glyph exists in the system font but renders in a fixed blue that ignores the text color (checked in the emulator), so the end-time arrow is drawn with `GPath` in the row's foreground color; do not use the glyph. The UI is in English, so no custom font for Cyrillic is needed (unlike Spool).
 - Power use (Conserving Battery Life guide): second ticks only while a countdown is visible on screen, otherwise minute ticks; the Vibes API used sparingly and with short patterns; the backlight only for short periods; the accelerometer only via tap events, no sampling.
-- `time_ms()` in the emulator: the milliseconds wrap to 0 while the seconds stay, and the seconds step when the milliseconds are around 420–525, so the two are ~450 ms out of phase; `time(NULL)` matches the seconds. On the Pebble Time 2 they are consistent: 20 samples 100 ms apart, the seconds step exactly when the milliseconds wrap, every difference is 100–101 ms (`screenshots/dev/watch-logs/item9-time-ms.log`). The emulator behaviour still rules out `time_ms()` for intervals in code that is checked in the emulator: measure intervals with `app_timer` and take wall time from `time(NULL)`.
+- `time_ms()` in the emulator: the milliseconds wrap to 0 while the seconds stay, and the seconds step when the milliseconds are around 420–525, so the two are ~450 ms out of phase; `time(NULL)` matches the seconds. On the Pebble Time 2 they are consistent: 20 samples 100 ms apart, the seconds step exactly when the milliseconds wrap, every difference is 100–101 ms (`local/dev/watch-logs/item9-time-ms.log`). The emulator behaviour still rules out `time_ms()` for intervals in code that is checked in the emulator: measure intervals with `app_timer` and take wall time from `time(NULL)`.
 - `quiet_time_is_active()`: there is no page for it in the reference; check that it exists and its signature in `pebble.h` of the installed SDK.
 - The build reports that `package.json` has no `usesPermissions`; this is expected: the app uses neither network nor location.
 - A clean build (`pebble clean`) changes the resource timestamp in the `.pbw`, so a `.pbw` from the same code differs byte for byte.
@@ -138,7 +138,7 @@ Required design:
 - Verified in Spool on the Samsung S26: a settings page as a data URI opens in the Pebble app. Clay has not been tested on this phone yet.
 - The emulator does not test the page inside the Pebble app: `pebble emu-app-config` opens it in the computer's browser.
 - Taps during vibration: PebbleOS drops them in the firmware. `pebble/services/accel_manager/service.c` (coredevices/PebbleOS, read at 333ddd7c3e): "Ignore shake/tap events while the motor is on or just after it stopped so a vibrating notification doesn't self-trigger a shake action", with `#define ACCEL_VIBE_SHAKE_HOLDOFF_MS (500)` and `prv_shake_caused_by_vibe()` returning true while `vibes_get_vibe_strength() != VIBE_STRENGTH_OFF` or `vibes_get_time_since_last_vibe_ms() < ACCEL_VIBE_SHAKE_HOLDOFF_MS`; `accel_tap_service_subscribe` gets these shake events. On the Pebble Time 2: lying still, no tap event on any pattern (`watch-logs/item1.log`, `item1-escalating.log`); 10 hand shakes during escalating level 3, 0 tap events while 32 pulses were logged (`watch-logs/shake-escalating.log`). So a shake only gets through in the part of a cycle that is more than 500 ms after the motor stopped. Open time per cycle before 1.0.0 was final: short {200}/1000 300 ms (30%), long {800}/1500 200 ms (13%), double {150,150,150}/1200 250 ms (21%), escalating 900 (60%) / 350 (23%) / 100 ms (5%), and at level 3 no shake got through. Now every cycle has 1300 ms of silence after the pulse: short {200}/1500 800 ms (53%), long {800}/2100 800 ms (38%), double /1750 800 ms (46%), escalating {100}/1500 900 ms (60%), {250,150,250}/1950 800 ms (41%), {600,200,600}/2700 800 ms (30%). After the first tap `vibes_cancel()` does not restart the holdoff (PebbleOS stamps the stop time only on an on -> off change, and the motor is already off), so the second tap gets through; in a race where the next pulse starts before the app handles the first tap, the cancel stops a running motor and restarts the holdoff, so `vibes_ring_pause()` reports the cut pulse and the pair window grows to 1200 ms, which keeps the full 700 ms after the holdoff for the second tap. The firmware version on the watch is unknown.
-- Wakeups on the Pebble Time 2 came on time: the warning wakeup at the computed second, the alarm wakeup 10 s early with cookie 10, the alarm at `end_at` (`screenshots/dev/watch-logs/item4-wakeup.log`).
+- Wakeups on the Pebble Time 2 came on time: the warning wakeup at the computed second, the alarm wakeup 10 s early with cookie 10, the alarm at `end_at` (`local/dev/watch-logs/item4-wakeup.log`).
 - The emulator cannot check vibration feel, shake thresholds, wakeups while another app is open, or `notify_if_missed` behaviour, including how the system notification looks with `notify_if_missed = true`. In reports, mark all of these as "needs real-watch check".
 
 ## Platform and configuration
@@ -165,7 +165,8 @@ package.json - metadata, platforms, AppMessage keys, resources
 CHANGELOG.md - version history
 LICENSE - MIT
 AGENTS.md, CLAUDE.md - instructions for the coding agent
-screenshots/ - .pbw and store materials, not in the repository
+store/ - final store materials (banner, icons, screenshots, description, release notes), in the repository
+local/ - .pbw (local/pbw/), dev screenshots and logs (local/dev/), design originals (local/src/), not in the repository
 ```
 
 ## Commands
@@ -255,7 +256,8 @@ Do not keep `pebble logs` or `--logs` open on the real watch longer than needed:
 - The version is in `package.json` (`version`), together with a section in `CHANGELOG.md`.
 - `version` is always major.minor.0 – the patch part must stay 0; any release bumps minor or major.
 - Tag `vX.Y.Z` (annotated, "Version X.Y.Z") goes on the commit the `.pbw` was built from, after the user has checked it on the real watch.
-- The `.pbw` (`screenshots/tap-tap-timers-X.Y.Z.pbw`) and store materials (screenshots, description, release notes, icons, banner) live in `screenshots/`, which is in `.gitignore`.
+- Final store materials live in `store/`: tracked in git and public, names without a version (`banner-720x320.png`, `icon-80.png`, `icon-144.png`, `description.txt`, `release-notes.txt`, `store/screenshots/`); an update overwrites the files; `release-notes.txt` holds the notes of the current release.
+- The `.pbw` goes to `local/pbw/tap-tap-timers-X.Y.Z.pbw`; working files (dev screenshots and logs in `local/dev/`, design originals in `local/src/`) live in `local/`, which is in `.gitignore`.
 - Store materials: screenshots exactly 200×228 (GIF allowed), banner 720×320 PNG/JPEG, icons 80 and 144. The store description and README start with the line "Unofficial remake of Two Tap Timers by Arney."
 - The user publishes manually via the Developer Dashboard (developer.repebble.com/dashboard, New Release). Only the user changes visibility (Listed / Unlisted / Hidden) in the dashboard.
 

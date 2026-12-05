@@ -6,8 +6,8 @@ build/
 # Node
 node_modules/
 
-# Store materials and .pbw
-screenshots/
+# Local working files and .pbw
+local/
 
 # OS
 .DS_Store

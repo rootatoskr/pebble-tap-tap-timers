@@ -1,0 +1,19 @@
+Unofficial remake of Two Tap Timers by Arney.
+
+Tap Tap Timers runs up to four countdown timers at once on your Pebble Time 2. Start one from a preset with a single press or set any time, see the remaining time and the clock time it ends at, and get an alarm you can dismiss with a button or two quick shakes.
+
+- 8 presets you edit on the phone; hold Select on a preset to set any time up to 23:59:59
+- Remaining time and end time for each timer, in 12h or 24h as set on the watch
+- Pause, resume and reset any timer
+- A short warning pulse 30 s, 1 min or 2 min before the end
+- Alarm patterns: short, long, double or escalating
+- Choose how long it rings; after that it goes silent and counts the overtime
+- Dismiss with Select or by shaking once or twice (your choice) in a pause between pulses; add 1 or 5 minutes, or restart
+- Works with the app closed: the watch opens the app for the warning and the alarm, then returns to the watchface
+- Respects Quiet Time unless you allow vibration during it
+- Returns to the watchface by itself when no timer is running, paused, ringing or overtime (after 1, 2 or 5 minutes, or never)
+- Light or dark theme
+
+Buttons on the main screen: Up/Down to move, Select to start a preset or pause a timer, long Select on a timer to reset it, long Select on a preset for the time editor. On the alarm screen: Select dismisses, Up adds 1 minute, Down adds 5, long Select restarts.
+
+Written from scratch; not affiliated with the original app.
